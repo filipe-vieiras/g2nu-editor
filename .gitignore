@@ -1,0 +1,17 @@
+# Compilação
+.build/
+build/
+.DS_Store
+*.xcodeproj/xcuserdata/
+
+# Material de terceiros (Zoom) — não redistribuir
+oldApp/
+Manual/
+*.pdf
+
+# Dados pessoais da pedaleira
+backups/
+*.g2nu.json
+
+# Imagem original do ícone (tem o logotipo da marca); o repositório usa AppIcon-1024.png sem logotipos
+Resources/AppIcon-original.png
