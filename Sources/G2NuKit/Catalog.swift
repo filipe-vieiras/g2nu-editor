@@ -35,7 +35,7 @@ public struct ParamDef: Hashable, Sendable {
         if !table.isEmpty { return table.indices.contains(raw) ? table[raw] : "?" }
         let v = raw + offset
         if let limit = tempoSyncLimit {
-            if v > limit { return "♩ sinc \(v - limit)" }
+            if v > limit { return L("♩ sinc %ld", v - limit) }
             if name == "Time" { return "\(v) ms" }
         }
         return String(v)

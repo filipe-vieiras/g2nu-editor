@@ -5,6 +5,12 @@ import Foundation
 /// "Zoom G2Nu Editor"; na primeira execução a pasta é renomeada para manter os backups.
 enum AppSupport {
     static let folder: URL = {
+        // Pasta alternativa para testes e capturas de tela (não mexe nos dados reais).
+        if let dir = ProcessInfo.processInfo.environment["G2NU_SUPPORT_DIR"] {
+            let url = URL(fileURLWithPath: dir, isDirectory: true)
+            try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+            return url
+        }
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         let current = base.appendingPathComponent("G2Nu Editor", isDirectory: true)
         let legacy = base.appendingPathComponent("Zoom G2Nu Editor", isDirectory: true)
@@ -41,12 +47,24 @@ final class BackupStore {
         var title: String {
             let d = date.formatted(date: .abbreviated, time: .shortened)
             switch kind {
-            case .originals: return "Originais (\(d))"
-            case .factory: return "Padrão de fábrica (capturado em \(d))"
-            case .automatic: return note.isEmpty ? "Automático · \(d)" : "\(d) · \(note)"
+            case .originals: return L("Originais (%@)", d)
+            case .factory: return L("Padrão de fábrica (capturado em %@)", d)
+            case .automatic: return note.isEmpty ? L("Automático · %@", d) : "\(d) · \(BackupStore.displayNote(note))"
             case .external: return url.lastPathComponent
             }
         }
+    }
+
+    /// A nota fica gravada no arquivo em português; aqui ela é traduzida só
+    /// para exibição. Notas com slot/origem variável são reconhecidas pelo prefixo.
+    nonisolated static func displayNote(_ note: String) -> String {
+        if note.hasPrefix("Antes de gravar ") {
+            return L("Antes de gravar %@", String(note.dropFirst("Antes de gravar ".count)))
+        }
+        if note.hasPrefix("Antes de restaurar ") {
+            return L("Antes de restaurar %@", String(note.dropFirst("Antes de restaurar ".count)))
+        }
+        return L(note)
     }
 
     static let shared = BackupStore()

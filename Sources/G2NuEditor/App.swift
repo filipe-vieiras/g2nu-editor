@@ -1,3 +1,4 @@
+import G2NuKit
 import SwiftUI
 
 @main
@@ -15,13 +16,17 @@ struct G2NuEditorApp: App {
         .windowToolbarStyle(.unified)
         .commands { AppCommands(controller: controller) }
 
-        Window("Pedal da Música", id: "song-pedal") {
+        Window(L("Pedal da Música"), id: "song-pedal") {
             SongPedalCreatorView()
                 .environment(controller)
         }
         .defaultSize(width: 960, height: 620)
 
-        Window("Ajuda do G2Nu Editor", id: "help") {
+        Settings {
+            SettingsView()
+        }
+
+        Window(L("Ajuda do G2Nu Editor"), id: "help") {
             HelpView()
         }
         .defaultSize(width: 860, height: 640)
@@ -36,37 +41,37 @@ struct AppCommands: Commands {
     var body: some Commands {
         // Menu Arquivo do Mac.
         CommandGroup(replacing: .newItem) {
-            Button("Abrir patch…") { controller.fileAction = .openPatch }
+            Button(L("Abrir patch…")) { controller.fileAction = .openPatch }
                 .keyboardShortcut("o")
         }
         CommandGroup(after: .saveItem) {
-            Button("Exportar patch atual…") { controller.fileAction = .exportPatch }
+            Button(L("Exportar patch atual…")) { controller.fileAction = .exportPatch }
                 .keyboardShortcut("e")
-            Button("Exportar backup dos 100 patches…") { controller.fileAction = .exportBackup }
+            Button(L("Exportar backup dos 100 patches…")) { controller.fileAction = .exportBackup }
                 .keyboardShortcut("e", modifiers: [.command, .shift])
             Divider()
-            Button("Restaurar patches de um backup…") { controller.restoreRequest = .init() }
+            Button(L("Restaurar patches de um backup…")) { controller.restoreRequest = .init() }
                 .disabled(controller.connection == .disconnected)
-            Button("Voltar ao padrão de fábrica…") { controller.showFactoryReset = true }
+            Button(L("Voltar ao padrão de fábrica…")) { controller.showFactoryReset = true }
                 .disabled(controller.connection == .disconnected)
-            Button("Mostrar backups no Finder") { controller.backups.revealInFinder() }
+            Button(L("Mostrar backups no Finder")) { controller.backups.revealInFinder() }
         }
-        CommandMenu("Pedaleira") {
-            Button("Atualizar patch atual") { controller.refresh() }
+        CommandMenu(L("Pedaleira")) {
+            Button(L("Atualizar patch atual")) { controller.refresh() }
                 .keyboardShortcut("r")
-            Button("Reler lista de patches") { controller.reloadPatchList() }
+            Button(L("Reler lista de patches")) { controller.reloadPatchList() }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
-            Button("Reconectar") { controller.connect() }
+            Button(L("Reconectar")) { controller.connect() }
             Divider()
-            Button("Criar pedal de uma música…") { openWindow(id: "song-pedal") }
+            Button(L("Criar pedal de uma música…")) { openWindow(id: "song-pedal") }
                 .keyboardShortcut("m", modifiers: [.command, .shift])
         }
         // Menu Ajuda.
         CommandGroup(replacing: .help) {
-            Button("Ajuda do G2Nu Editor") { openWindow(id: "help") }
+            Button(L("Ajuda do G2Nu Editor")) { openWindow(id: "help") }
                 .keyboardShortcut("?")
-            Button("Primeiros passos") { controller.showWelcome = true }
-            Toggle("Mostrar dicas", isOn: $showTips)
+            Button(L("Primeiros passos")) { controller.showWelcome = true }
+            Toggle(L("Mostrar dicas"), isOn: $showTips)
         }
     }
 }

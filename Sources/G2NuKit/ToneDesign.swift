@@ -84,7 +84,7 @@ public struct ToneDesign: Codable, Sendable, Equatable {
                 typeIndex = m.types.firstIndex { Self.norm($0.name).contains(Self.norm(d.type)) || Self.norm(d.type).contains(Self.norm($0.name)) }
             }
             if typeIndex == nil {
-                warnings.append("\(m.key): tipo \"\(d.type)\" não existe; usei \(m.types[0].name).")
+                warnings.append(L("%@: tipo \"%@\" não existe; usei %@.", m.key, d.type, m.types[0].name))
             }
             let ti = typeIndex ?? 0
             if m.hasTypeSelector { p.setValue(ti, module: m.index, prm: 1) }
@@ -94,12 +94,12 @@ public struct ToneDesign: Codable, Sendable, Equatable {
                     if let raw = Self.raw(for: given.value, param: def) {
                         p.setValue(raw, module: m.index, prm: def.prm)
                     } else {
-                        warnings.append("\(m.key) \(def.name): valor \"\(given.value)\" inválido; usei o meio da faixa.")
+                        warnings.append(L("%@ %@: valor \"%@\" inválido; usei o meio da faixa.", m.key, def.name, given.value))
                         p.setValue(def.max / 2, module: m.index, prm: def.prm)
                     }
                 } else {
                     p.setValue(def.max / 2, module: m.index, prm: def.prm)
-                    if d.on { warnings.append("\(m.key) \(def.name): sem valor; usei o meio da faixa.") }
+                    if d.on { warnings.append(L("%@ %@: sem valor; usei o meio da faixa.", m.key, def.name)) }
                 }
             }
         }

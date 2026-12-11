@@ -10,17 +10,17 @@ enum HelpTopic: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .start: "Primeiros passos"
-        case .concepts: "Conceitos: patch, banco, módulo"
-        case .screen: "Conhecendo a tela"
-        case .editing: "Editando um som"
-        case .saving: "Gravando e revertendo"
-        case .files: "Backup, restauração e fábrica"
-        case .pedal: "Pedal de expressão"
-        case .songPedal: "Pedal da Música"
-        case .effects: "Módulos e efeitos"
-        case .onDevice: "Recursos da pedaleira"
-        case .trouble: "Solução de problemas"
+        case .start: L("Primeiros passos")
+        case .concepts: L("Conceitos: patch, banco, módulo")
+        case .screen: L("Conhecendo a tela")
+        case .editing: L("Editando um som")
+        case .saving: L("Gravando e revertendo")
+        case .files: L("Backup, restauração e fábrica")
+        case .pedal: L("Pedal de expressão")
+        case .songPedal: L("Pedal da Música")
+        case .effects: L("Módulos e efeitos")
+        case .onDevice: L("Recursos da pedaleira")
+        case .trouble: L("Solução de problemas")
         }
     }
 
@@ -41,7 +41,10 @@ enum HelpTopic: String, CaseIterable, Identifiable {
     }
 
     /// Blocos de texto: parágrafos, títulos (prefixo "## ") e itens (prefixo "• ").
-    var blocks: [String] {
+    var blocks: [String] { Lang.isEnglish ? englishBlocks : portugueseBlocks }
+
+    /// Texto original em português.
+    private var portugueseBlocks: [String] {
         switch self {
         case .start: [
             "Bem-vindo! Este editor controla a sua Zoom G2Nu ou G2.1Nu pelo cabo USB. Tudo que você muda aqui acontece na hora na pedaleira — dá para ouvir enquanto ajusta.",
@@ -213,6 +216,178 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         ]
         }
     }
+
+    /// Versão em inglês, com a mesma estrutura de prefixos ("## ", "• ").
+    private var englishBlocks: [String] {
+        switch self {
+        case .start: [
+            "Welcome! This editor controls your Zoom G2Nu or G2.1Nu over a USB cable. Every change you make here happens on the pedal right away, so you can hear it while you tweak.",
+            "## In 5 Steps",
+            "• 1. Connect the pedal to your Mac with a USB cable. With the POWER switch off, the pedal runs on USB power; you can also use the AD-16 power adapter.",
+            "• 2. Open the editor. It finds the pedal on its own and reads the 100 user patches (A0 to J9). The bar below the list shows the progress.",
+            "• 3. Click a patch in the list: the pedal switches to it and its effect chain appears on the right.",
+            "• 4. Play and tweak: turn modules on or off, change the effect type, and turn knobs by dragging up or down with the mouse.",
+            "• 5. Like it? Use Store… (⌘S) to save it to the pedal's memory. If not, Revert throws the changes away.",
+            "## Before You Start",
+            "• Your original patches are saved automatically the first time you connect. To go back to them, use File › Restore Patches from Backup…",
+            "• Turn down your amp before switching patches or changing Gain and Level, so you don't get any nasty surprises.",
+            "• Using headphones or a mixing desk? Turn on DIRECT mode on the pedal (DIRECT key): it uses the cabinet simulation (CAB module).",
+        ]
+        case .concepts: [
+            "## Patch",
+            "A patch is a complete sound: which modules are on, the type of each effect and the position of every knob, plus the patch name and volume.",
+            "## Banks",
+            "Patches are grouped in banks of 10. The pedal has 10 user banks (A to J, patches A0 to J9) that you can edit and save, and 10 preset banks (00 to 99) that are read-only. The editor works with the user banks. Out of the box, they are identical to the presets.",
+            "## Modules and the Chain",
+            "Each module is like a separate pedal inside the G2Nu. The signal goes through them in this order: COMP → EFX → ZNR → DRIVE → EQ → (CAB) → MOD → DELAY → REVERB. Up to 8 modules can run at the same time.",
+            "## Effect Type and Parameters",
+            "Many modules offer different types: MOD, for example, can be a Chorus, Flanger, Delay and more. Parameters are the knobs of each type, and they change when you change the type.",
+        ]
+        case .screen: [
+            "## Patch List (Left)",
+            "• Shows the 100 user patches with the names stored on the pedal.",
+            "• Click to switch patches. Use the search field to find a patch by name or number (e.g., \"D6\").",
+            "• An orange dot means the current patch has changes that haven't been stored yet.",
+            "## Header",
+            "• The patch name (up to 8 characters) and the Patch Level knob, which sets the overall volume of the patch.",
+            "• Revert throws the changes away; Store… saves them to the pedal.",
+            "## Effect Chain",
+            "• Each module appears as a pedal, in signal order. The menu above the pedal picks the effect type; the effect name is printed on the pedal.",
+            "• Click the footswitch (the metal button at the bottom) or the switch in the card's corner to turn it on or off. The red LED lights up when the module is on.",
+            "• On the EQ, drag each band's slider. CAB appears as a speaker cabinet and PEDAL as an expression pedal.",
+            "• Click the ⓘ on a card to see what the effect does and what each knob is for.",
+            "• Pedals that are off turn gray with the LED dark, but you can still adjust them.",
+            "## Toolbar and Menus",
+            "• ↻ Refresh reloads the patch from the pedal. The File menu has backup, export and import for patches. The Pedal menu has Reconnect and Reload Patch List.",
+        ]
+        case .editing: [
+            "## Knobs",
+            "• Drag up to increase and down to decrease. With VoiceOver, use the arrow keys. The value appears below the knob name.",
+            "• Double-click to set it to the minimum.",
+            "• Hover the pointer over a knob to see what it does.",
+            "## Turning On, Off and Changing the Type",
+            "• Each pedal's footswitch (or the switch at the top of the card) turns the module on and off, just like stepping on a pedal.",
+            "• When you change the effect type, the pedal resets that module's knobs to the default values of the new type.",
+            "## Name and Volume",
+            "• Type the name and press Return. The pedal accepts unaccented letters, numbers, spaces and a few symbols (! # $ % & ' ( ) + , - . ; = @ [ ] ^ _ ` { } ~).",
+            "• Patch Level sets the patch volume (2 to 100). To change the volume of all patches, use Master Level in the pedal's GLOBAL menu.",
+            "## It Works Both Ways",
+            "If you turn a knob on the pedal itself, the editor follows along. When you switch patches with the footswitches, the screen updates too.",
+            "## \"♩ sync\" Values",
+            "Some Time and Rate knobs go past their last numeric value into note values synced to the pedal's tempo (the BPM from the GLOBAL menu or the TAP key). The editor shows these values as \"♩ sync 1\", \"♩ sync 2\" and so on.",
+        ]
+        case .saving: [
+            "Changes you make in the editor live in a draft (the pedal's \"edit buffer\"). If you switch patches without storing, they are lost, just like on the pedal itself.",
+            "## Store",
+            "• Click Store… (⌘S), choose the destination (A0–J9) and confirm.",
+            "• Storing to a different number works like \"copy to\": the destination patch is replaced and the original stays where it was.",
+            "• After storing, the editor reads the patch back from the pedal and confirms in the status bar (\"stored and verified\").",
+            "## Revert",
+            "Throws the changes away and reloads the patch as it is stored.",
+            "## Careful",
+            "Storing replaces the destination patch. Before every store, the app makes an automatic copy: to undo, use File › Restore Patches from Backup…",
+        ]
+        case .files: [
+            "## Automatic Backups",
+            "You don't have to remember to back up: the app makes copies on its own, in the app's Backups folder (File › Show Backups in Finder).",
+            "• Originals: the first time the app reads the pedal, it saves all 100 patches as they were. This copy is never replaced.",
+            "• Automatic: a copy on every connection, before every store, and before and after every restore, but only when something changed. The app keeps the 60 most recent.",
+            "## Restoring Patches",
+            "File › Restore Patches from Backup… shows the patches from the chosen backup next to the ones on the pedal. The ones that differ are already checked. Pick the ones you want back and confirm. Every stored patch is read back to verify it.",
+            "• It works with the originals, the factory copy, any automatic copy, or an exported file (Other File… button).",
+            "• Before restoring, the app saves the current state, so a restore can be undone too.",
+            "## Restoring Factory Settings",
+            "File › Restore Factory Settings… opens an assistant. The factory sounds live in the preset banks, which can't be read over USB. That's why the pedal itself does the restore (ALL INITIALIZE), and it replaces all patches A0–J9.",
+            "• 1. The app saves a copy of your patches.",
+            "• 2. You disconnect the pedal, hold STORE/SWAP, turn it back on and confirm with STORE/SWAP.",
+            "• 3. The app notices the pedal is back, reads the factory patches and saves a copy of them.",
+            "• 4. If you like, bring back some of your old patches.",
+            "After that, the assistant also lets you return just some patches to their factory settings, without erasing the others.",
+            "## Exporting and Opening Files",
+            "• File › Export Backup of All 100 Patches… (⇧⌘E) saves a copy wherever you like, such as a USB flash drive or the cloud.",
+            "• File › Export Current Patch… (⌘E) saves the sound you're editing, including your changes.",
+            "• File › Open Patch… (⌘O) loads a patch from a file into the editor. It only goes into the pedal's memory when you use Store….",
+        ]
+        case .pedal: [
+            "The PEDAL card sets what the expression pedal controls in this patch: the one built into the G2.1Nu, or an FP01/FP02 plugged into the G2Nu's CONTROL IN jack.",
+            "## Targets",
+            "• OFF: the pedal does nothing in this patch.",
+            "• VOLUME: the pedal controls the volume. The volume never goes above what Master Level and Patch Level allow.",
+            "• EFX, DRIVE, MOD, DELAY or REVERB: the pedal controls a parameter of the effect chosen in that module. For example, the frequency of PedalCry (wah) or the Bend of PDL Pitch.",
+            "## Min and Max",
+            "• Min is the value with the pedal all the way up; Max is the value with the pedal all the way down.",
+            "• Min can be higher than Max: then the effect is at its maximum with the pedal raised.",
+            "• On the G2.1Nu, pushing the pedal past the end of its travel turns the controlled module on and off (except for VOLUME).",
+        ]
+        case .songPedal: [
+            "Song Pedal creates a tone from a YouTube video: the app listens to the song, builds an approximate patch for the G2Nu and draws a pedal inspired by the band. Everything happens on your Mac, with no internet use besides the video and at no cost.",
+            "## How to Use It",
+            "• Click Song Pedal in the toolbar (or Pedal › Create Pedal from a Song…, ⇧⌘M).",
+            "• Paste the video link and click Load. Check the band or artist name: the app suggests one based on the title.",
+            "• Click Listen and Create Pedal. The video plays in YouTube's official player and the app listens for 45 seconds (only while it's playing). Pick a section where the guitar stands out. You can stop early with That's Enough.",
+            "• The pedal appears right away. Click its footswitch (or Hear on Pedal) to load the tone on the G2Nu.",
+            "• Like it? Click Store… on the pedal's card (or Store to a Patch… right after creating it). Choose the name to show on the display (up to 8 letters) and the destination patch: the same A0–J9 as in the list on the left. Whatever was in that patch is replaced, but the app saves a copy first (File › Restore Patches from Backup… undoes it).",
+            "• After storing, the patch is selected on the pedal and the card shows where the pedal is stored (e.g., \"Stored in patch B3\"). If you turn the pedal's knobs later, it lets you know there are changes that haven't been stored.",
+            "• Just listening doesn't store anything: the pedal's footswitch loads the tone on the G2Nu temporarily; when you switch patches, it's gone.",
+            "## How the Tone Is Built",
+            "• Style: the app has a table of hundreds of bands and artists, from Brazil and around the world, each linked to a style (metal, hard rock, grunge, blues, funk, reggae, MPB…). Each style has a base tone: the typical amp type, gain, EQ, modulation, delay and reverb.",
+            "• Band not in the table: the app looks for clues in the video title (\"acoustic\", \"blues\", \"metal\"…) and, if it finds none, works out the style from the sound of the video.",
+            "• Audio: gain follows how saturated the sound is; Tone follows its brightness; the EQ picks up part of the bass/treble balance; the delay is set to the song's tempo (BPM); reverb and delay grow with the measured ambience; a wide stereo image on a clean sound turns on a chorus.",
+            "• The measurements come from the whole mix, drums and vocals included, so they count for less when the band is a known one.",
+            "• Use Create Without Listening when you don't want to grant audio permission: the tone then comes from the style alone.",
+            "## The Song Pedals Area",
+            "• It's below the effect chain, in the main window. Each pedal has three knobs picked for its style; turning them changes the saved tone (and the pedal, if that tone is loaded).",
+            "• The ⓘ explains the tone: the effect chain, the reasons behind each choice and tips on how to play.",
+            "• The lit LED shows which pedal is loaded right now. It goes dark when you switch patches.",
+            "## The Pedal's Look",
+            "• The colors come from the video thumbnail (the most vivid one becomes the body; the most different one, the details). Font, finish and graphics match the mood of the style. The name comes from the song title.",
+            "• No logos or trademarks: it's an original pedal inspired by the band.",
+            "## Permission and Privacy",
+            "• The first time it listens, macOS asks to let the app capture system audio. If you deny it by mistake, allow it in System Settings › Privacy & Security › Screen & System Audio Recording.",
+            "• The audio is analyzed in memory and then discarded: nothing is recorded or sent anywhere.",
+            "• Silence other sounds (other videos, notifications) while it listens: the app hears everything your Mac plays.",
+            "## Limitations",
+            "• It's an approximation: the guitar, pickups, amp and mix of the recording change the sound a lot, and the app knows styles, not the exact gear used on each song. Use the pedal as a starting point and fine-tune by ear.",
+        ]
+        case .effects:
+            // Montado a partir de EffectInfo, que já devolve o texto no idioma em uso.
+            portugueseBlocks
+        case .onDevice: [
+            "Some features live only on the pedal and don't appear in the editor:",
+            "## Tuner",
+            "Press both footswitches at the same time: release within 1 second after \"Bypass/Tuner\" (bypass) or \"Mute/Tuner\" (mute) appears. Knob 2 chooses chromatic or alternate tunings (Open A, D, E, G, DADGAD); knob 3 turns on drop tuning.",
+            "## Looper",
+            "Hold both footswitches until LOOPER appears. It records short phrases (about 5 s in manual mode) with overdub. While the looper is on, the DELAY module is turned off.",
+            "## Rhythms",
+            "The RHYTHM ▶/■ key plays drum patterns; knob 1 picks the pattern, knob 2 the tempo and knob 3 the volume. While a rhythm is on, the REVERB module is turned off.",
+            "## GLOBAL Menu (USB/GLOBAL Key)",
+            "Master level, tempo, reference pitch, direct monitoring and USB recording level, display brightness, battery type and firmware version. These apply to all patches.",
+            "## Other",
+            "• DIRECT: cabinet simulation for headphones and mixing desks.",
+            "• PRE SELECT: turn the pedal on while holding the ▲ footswitch to choose the next patch before switching to it.",
+            "• FS01 footswitch: can be set up for bypass, bank change, rhythm, tap tempo or delay functions (tap, hold and mute).",
+            "• Turning the pedal on while holding STORE/SWAP returns all user patches to their factory settings (ALL INITIALIZE). The app's assistant (File › Restore Factory Settings…) is a better choice, since it saves your patches first.",
+        ]
+        case .trouble: [
+            "## The Editor Can't Find the Pedal",
+            "• Check the USB cable (use a data cable, not a charge-only one) and make sure the pedal is on.",
+            "• Use the Pedal › Reconnect menu.",
+            "• If the pedal is updating its firmware or is in standby, it won't respond. Touch any control to wake it from standby.",
+            "## No Sound or Very Low Volume",
+            "• Check Patch Level and Master Level (GLOBAL menu).",
+            "• If the pedal is set to VOLUME, make sure it isn't raised.",
+            "• Make sure the pedal isn't in mute mode (tuner).",
+            "## Reverb or Delay Doesn't Work",
+            "With a rhythm on, REVERB is turned off; with the looper on, DELAY is turned off.",
+            "## Too Much Noise",
+            "Adjust the ZNR module (raise THRSH carefully), use Zoom's original power adapter and check your cables.",
+            "## Too Much Distortion",
+            "Lower the DRIVE's Gain and Level. If you're in DIRECT mode, remember it simulates the cabinet.",
+            "## Switching Patches Doesn't Work",
+            "The pedal may be in PRE SELECT mode. Turn it off and on again.",
+        ]
+        }
+    }
 }
 
 struct HelpView: View {
@@ -256,7 +431,7 @@ struct HelpArticle: View {
                     Text(b).foregroundStyle(.primary)
                 }
             }
-            Text("Baseado no manual de operação da ZOOM G2Nu/G2.1Nu.")
+            Text(L("Baseado no manual de operação da ZOOM G2Nu/G2.1Nu."))
                 .font(.caption).foregroundStyle(.tertiary)
                 .padding(.top, 16)
         }

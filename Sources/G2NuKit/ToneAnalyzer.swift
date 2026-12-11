@@ -28,24 +28,24 @@ public struct AudioFeatures: Codable, Sendable, Equatable {
     }
 
     public var ambienceLabel: String {
-        guard let d = decayDBPerSecond else { return "indeterminada" }
+        guard let d = decayDBPerSecond else { return L("indeterminada") }
         switch d {
-        case (-25)...: return "muita ambiência (reverb/delay longos)"
-        case (-50)...: return "ambiência média"
-        default: return "som seco"
+        case (-25)...: return L("muita ambiência (reverb/delay longos)")
+        case (-50)...: return L("ambiência média")
+        default: return L("som seco")
         }
     }
 
     /// Resumo em texto para mandar ao modelo.
     public var summary: String {
         var lines: [String] = []
-        lines.append(String(format: "Trecho analisado: %.0f s da mix completa (não é a guitarra isolada).", seconds))
-        if let bpm { lines.append(String(format: "Andamento estimado: %.0f BPM (confiança %.0f%%).", bpm, bpmConfidence * 100)) }
-        lines.append(String(format: "Nível RMS: %.1f dBFS; fator de crista: %.1f dB (abaixo de ~10 dB sugere muita compressão/saturação).", rmsDB, crestDB))
-        lines.append(String(format: "Centroide espectral: %.0f Hz; planicidade: %.2f (0 = tonal/limpo, 1 = ruidoso/saturado).", centroidHz, flatness))
-        lines.append("Bandas do EQ relativas a um som equilibrado: " + bands.map { String(format: "%@ %+.1f dB", $0.name, $0.relativeDB) }.joined(separator: ", ") + ".")
-        if let d = decayDBPerSecond { lines.append(String(format: "Queda depois dos ataques: %.0f dB/s → %@.", d, ambienceLabel)) }
-        if let c = stereoCorrelation { lines.append(String(format: "Correlação estéreo E/D: %.2f (abaixo de ~0,6 = imagem larga: chorus, delay estéreo ou guitarras dobradas).", c)) }
+        lines.append(L("Trecho analisado: %.0f s da mix completa (não é a guitarra isolada).", seconds))
+        if let bpm { lines.append(L("Andamento estimado: %.0f BPM (confiança %.0f%%).", bpm, bpmConfidence * 100)) }
+        lines.append(L("Nível RMS: %.1f dBFS; fator de crista: %.1f dB (abaixo de ~10 dB sugere muita compressão/saturação).", rmsDB, crestDB))
+        lines.append(L("Centroide espectral: %.0f Hz; planicidade: %.2f (0 = tonal/limpo, 1 = ruidoso/saturado).", centroidHz, flatness))
+        lines.append(L("Bandas do EQ relativas a um som equilibrado: %@.", bands.map { String(format: "%@ %+.1f dB", $0.name, $0.relativeDB) }.joined(separator: ", ")))
+        if let d = decayDBPerSecond { lines.append(L("Queda depois dos ataques: %.0f dB/s → %@.", d, ambienceLabel)) }
+        if let c = stereoCorrelation { lines.append(L("Correlação estéreo E/D: %.2f (abaixo de ~0,6 = imagem larga: chorus, delay estéreo ou guitarras dobradas).", c)) }
         return lines.joined(separator: "\n")
     }
 }

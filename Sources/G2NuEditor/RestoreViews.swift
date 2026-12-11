@@ -25,19 +25,19 @@ struct RestoreSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Restaurar patches").font(.title2.weight(.semibold))
-            Text("Escolha um backup e marque os patches que devem voltar para a pedaleira. Antes de gravar, o app guarda uma cópia do estado atual, então dá para desfazer depois.")
+            Text(L("Restaurar patches")).font(.title2.weight(.semibold))
+            Text(L("Escolha um backup e marque os patches que devem voltar para a pedaleira. Antes de gravar, o app guarda uma cópia do estado atual, então dá para desfazer depois."))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
             HStack {
-                Picker("Backup", selection: Binding(get: { selectedURL }, set: { select($0) })) {
+                Picker(L("Backup"), selection: Binding(get: { selectedURL }, set: { select($0) })) {
                     ForEach(items) { Text($0.title).tag(Optional($0.url)) }
                     if let u = selectedURL, !items.contains(where: { $0.url == u }) {
                         Text(u.lastPathComponent).tag(Optional(u))
                     }
                 }
-                Button("Outro arquivo…") { showImporter = true }
+                Button(L("Outro arquivo…")) { showImporter = true }
             }
 
             if let loadError {
@@ -45,13 +45,13 @@ struct RestoreSheet: View {
             } else if file != nil {
                 HStack {
                     Text(differing.isEmpty
-                         ? "Todos os patches deste backup são iguais aos da pedaleira."
-                         : "\(differing.count) patch(es) diferente(s) do que está na pedaleira.")
+                         ? L("Todos os patches deste backup são iguais aos da pedaleira.")
+                         : L("%ld patch(es) diferente(s) do que está na pedaleira.", differing.count))
                         .font(.callout)
                     Spacer()
-                    Button("Marcar diferentes") { chosen = Set(differing) }
-                    Button("Todos") { chosen = Set(source.keys) }
-                    Button("Nenhum") { chosen = [] }
+                    Button(L("Marcar diferentes")) { chosen = Set(differing) }
+                    Button(L("Todos")) { chosen = Set(source.keys) }
+                    Button(L("Nenhum")) { chosen = [] }
                 }
                 .controlSize(.small)
                 List {
@@ -64,22 +64,22 @@ struct RestoreSheet: View {
 
             if let prog = controller.restoreProgress {
                 ProgressView(value: Double(prog.done), total: Double(prog.total)) {
-                    Text("Gravando \(prog.done)/\(prog.total)… não desconecte a pedaleira.").font(.callout)
+                    Text(L("Gravando %ld/%ld… não desconecte a pedaleira.", prog.done, prog.total)).font(.callout)
                 }
             } else if started, let result = controller.lastRestoreResult {
-                Label(result, systemImage: result.contains("Não conferiram") || result.contains("interrompida") ? "exclamationmark.triangle" : "checkmark.circle")
-                    .foregroundStyle(result.contains("Não conferiram") || result.contains("interrompida") ? .orange : .green)
+                Label(result, systemImage: result.contains(L("Não conferiram")) || result.contains(L("interrompida")) ? "exclamationmark.triangle" : "checkmark.circle")
+                    .foregroundStyle(result.contains(L("Não conferiram")) || result.contains(L("interrompida")) ? .orange : .green)
             }
 
             HStack {
                 if !controller.canExportBackup {
-                    Text("Aguarde a lista de patches terminar de carregar.").font(.caption).foregroundStyle(.secondary)
+                    Text(L("Aguarde a lista de patches terminar de carregar.")).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button(started && controller.restoreProgress == nil ? "Fechar" : "Cancelar", role: .cancel) { dismiss() }
+                Button(started && controller.restoreProgress == nil ? L("Fechar") : L("Cancelar"), role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
                     .disabled(controller.restoreProgress != nil)
-                Button("Restaurar \(chosen.count) patch(es)…") { confirm = true }
+                Button(L("Restaurar %ld patch(es)…", chosen.count)) { confirm = true }
                     .keyboardShortcut(.defaultAction)
                     .disabled(chosen.isEmpty || controller.isBusy || !controller.canExportBackup)
             }
@@ -90,14 +90,14 @@ struct RestoreSheet: View {
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.json]) { result in
             if case .success(let url) = result { select(url) }
         }
-        .confirmationDialog("Restaurar \(chosen.count) patch(es)?", isPresented: $confirm) {
-            Button("Restaurar", role: .destructive) {
+        .confirmationDialog(L("Restaurar %ld patch(es)?", chosen.count), isPresented: $confirm) {
+            Button(L("Restaurar"), role: .destructive) {
                 started = true
                 let list = chosen.sorted().compactMap { s in source[s].map { (slot: s, patch: $0) } }
                 controller.restore(list, from: sourceTitle)
             }
         } message: {
-            Text("Os patches marcados serão substituídos na pedaleira pelos do backup \"\(sourceTitle)\". Uma cópia do estado atual será guardada antes.")
+            Text(L("Os patches marcados serão substituídos na pedaleira pelos do backup \"%@\". Uma cópia do estado atual será guardada antes.", sourceTitle))
         }
     }
 
@@ -111,9 +111,9 @@ struct RestoreSheet: View {
                 Text(source[slot]?.name ?? "").monospaced().frame(width: 90, alignment: .leading)
                 if differs {
                     Image(systemName: "arrow.left").foregroundStyle(.secondary).font(.caption)
-                    Text("agora: \(current[slot]?.name ?? "?")").foregroundStyle(.orange).font(.callout)
+                    Text(L("agora: %@", current[slot]?.name ?? "?")).foregroundStyle(.orange).font(.callout)
                 } else {
-                    Text("igual ao atual").foregroundStyle(.tertiary).font(.callout)
+                    Text(L("igual ao atual")).foregroundStyle(.tertiary).font(.callout)
                 }
             }
         }
@@ -137,13 +137,13 @@ struct RestoreSheet: View {
         do {
             let f = try controller.backups.load(url)
             if f.slotPatches.isEmpty {
-                loadError = "Este arquivo não tem patches com número (A0–J9). Para um patch avulso use Arquivo › Abrir patch…"
+                loadError = L("Este arquivo não tem patches com número (A0–J9). Para um patch avulso use Arquivo › Abrir patch…")
             } else {
                 file = f
                 chosen = Set(f.differences(from: current))
             }
         } catch {
-            loadError = "Não foi possível ler o arquivo: \(error.localizedDescription)"
+            loadError = L("Não foi possível ler o arquivo: %@", error.localizedDescription)
         }
     }
 }
@@ -163,7 +163,7 @@ struct FactoryResetSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Label("Voltar ao padrão de fábrica", systemImage: "arrow.counterclockwise.circle")
+            Label(L("Voltar ao padrão de fábrica"), systemImage: "arrow.counterclockwise.circle")
                 .font(.title2.weight(.semibold))
             switch step {
             case .intro: intro
@@ -181,9 +181,9 @@ struct FactoryResetSheet: View {
 
     private var intro: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Os sons de fábrica ficam guardados nos bancos de preset (00–99), que só a própria pedaleira consegue copiar de volta para os bancos A–J. Isso se chama ALL INITIALIZE e substitui **todos** os 100 patches de usuário.")
+            Text(LocalizedStringKey(L("Os sons de fábrica ficam guardados nos bancos de preset (00–99), que só a própria pedaleira consegue copiar de volta para os bancos A–J. Isso se chama ALL INITIALIZE e substitui **todos** os 100 patches de usuário.")))
                 .fixedSize(horizontal: false, vertical: true)
-            Text("Antes de começar, o app guarda uma cópia dos seus patches atuais. Depois da inicialização, você pode trazer de volta só os que quiser.")
+            Text(L("Antes de começar, o app guarda uma cópia dos seus patches atuais. Depois da inicialização, você pode trazer de volta só os que quiser."))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -191,13 +191,13 @@ struct FactoryResetSheet: View {
                 GroupBox {
                     HStack(alignment: .top) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("Só alguns patches?").font(.headline)
-                            Text("O app já tem uma cópia dos patches de fábrica. Dá para restaurar só os patches escolhidos, sem apagar os outros e sem mexer na pedaleira.")
+                            Text(L("Só alguns patches?")).font(.headline)
+                            Text(L("O app já tem uma cópia dos patches de fábrica. Dá para restaurar só os patches escolhidos, sem apagar os outros e sem mexer na pedaleira."))
                                 .font(.callout).foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer()
-                        Button("Escolher patches…") {
+                        Button(L("Escolher patches…")) {
                             let url = controller.backups.factoryURL
                             dismiss()
                             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
@@ -211,13 +211,13 @@ struct FactoryResetSheet: View {
 
             HStack {
                 if !controller.canExportBackup {
-                    Text(controller.connection == .disconnected ? "Conecte a pedaleira para começar." : "Aguarde a lista de patches terminar de carregar.")
+                    Text(controller.connection == .disconnected ? L("Conecte a pedaleira para começar.") : L("Aguarde a lista de patches terminar de carregar."))
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("Cancelar", role: .cancel) { dismiss() }
+                Button(L("Cancelar"), role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button("Guardar cópia e continuar") { begin() }
+                Button(L("Guardar cópia e continuar")) { begin() }
                     .keyboardShortcut(.defaultAction)
                     .disabled(!controller.canExportBackup || controller.isBusy)
             }
@@ -227,34 +227,34 @@ struct FactoryResetSheet: View {
     private var waiting: some View {
         VStack(alignment: .leading, spacing: 12) {
             if let beforeURL {
-                Label("Cópia dos seus patches guardada (\(beforeURL.lastPathComponent)).", systemImage: "checkmark.circle.fill")
+                Label(L("Cópia dos seus patches guardada (%@).", beforeURL.lastPathComponent), systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green)
             }
-            Text("Agora, na pedaleira:").font(.headline)
+            Text(L("Agora, na pedaleira:")).font(.headline)
             VStack(alignment: .leading, spacing: 8) {
-                stepRow(1, "Desligue a pedaleira: tire o cabo USB do Mac (se ela estiver com pilhas ou fonte, coloque o POWER em OFF).")
-                stepRow(2, "Segure a tecla STORE/SWAP.")
-                stepRow(3, "Sem soltar, ligue de novo: conecte o cabo USB (ou coloque o POWER em ON).")
-                stepRow(4, "Quando o visor pedir confirmação, aperte STORE/SWAP mais uma vez. Para desistir, aperte a tecla de ritmo ▶/■.")
+                stepRow(1, L("Desligue a pedaleira: tire o cabo USB do Mac (se ela estiver com pilhas ou fonte, coloque o POWER em OFF)."))
+                stepRow(2, L("Segure a tecla STORE/SWAP."))
+                stepRow(3, L("Sem soltar, ligue de novo: conecte o cabo USB (ou coloque o POWER em ON)."))
+                stepRow(4, L("Quando o visor pedir confirmação, aperte STORE/SWAP mais uma vez. Para desistir, aperte a tecla de ritmo ▶/■."))
             }
             Divider()
             HStack(spacing: 10) {
                 if controller.connection == .disconnected {
                     ProgressView().controlSize(.small)
-                    Text("Pedaleira desconectada. Aguardando ela voltar…")
+                    Text(L("Pedaleira desconectada. Aguardando ela voltar…"))
                 } else if controller.isLoadingList {
                     ProgressView().controlSize(.small)
-                    Text("Lendo os patches…")
+                    Text(L("Lendo os patches…"))
                 } else {
                     Image(systemName: "hourglass")
-                    Text("Aguardando a inicialização. O app lê a pedaleira sozinho quando ela voltar.")
+                    Text(L("Aguardando a inicialização. O app lê a pedaleira sozinho quando ela voltar."))
                 }
             }
             .font(.callout)
             .foregroundStyle(.secondary)
 
             if unchanged {
-                Text("A pedaleira voltou, mas os patches são iguais aos de antes: parece que a inicialização não foi confirmada. Tente de novo. Se os seus patches já eram os de fábrica, você pode guardá-los como cópia de fábrica.")
+                Text(L("A pedaleira voltou, mas os patches são iguais aos de antes: parece que a inicialização não foi confirmada. Tente de novo. Se os seus patches já eram os de fábrica, você pode guardá-los como cópia de fábrica."))
                     .font(.callout)
                     .foregroundStyle(.orange)
                     .fixedSize(horizontal: false, vertical: true)
@@ -262,12 +262,12 @@ struct FactoryResetSheet: View {
 
             HStack {
                 if unchanged {
-                    Button("Guardar os atuais como cópia de fábrica") {
+                    Button(L("Guardar os atuais como cópia de fábrica")) {
                         if controller.saveCurrentAsFactory() { step = .done }
                     }
                 }
                 Spacer()
-                Button("Fechar", role: .cancel) { dismiss() }
+                Button(L("Fechar"), role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
             }
         }
@@ -275,27 +275,27 @@ struct FactoryResetSheet: View {
 
     private var done: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label("Pronto! Os patches A0–J9 estão no padrão de fábrica.", systemImage: "checkmark.seal.fill")
+            Label(L("Pronto! Os patches A0–J9 estão no padrão de fábrica."), systemImage: "checkmark.seal.fill")
                 .font(.headline)
                 .foregroundStyle(.green)
-            Text("O app guardou uma cópia dos patches de fábrica. Na próxima vez, dá para voltar só alguns patches ao padrão sem apagar os outros.")
+            Text(L("O app guardou uma cópia dos patches de fábrica. Na próxima vez, dá para voltar só alguns patches ao padrão sem apagar os outros."))
                 .fixedSize(horizontal: false, vertical: true)
             if beforeURL != nil {
-                Text("Quer trazer de volta alguns dos seus patches antigos? Eles estão na cópia feita antes da inicialização.")
+                Text(L("Quer trazer de volta alguns dos seus patches antigos? Eles estão na cópia feita antes da inicialização."))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack {
                 Spacer()
                 if let beforeURL {
-                    Button("Trazer patches antigos…") {
+                    Button(L("Trazer patches antigos…")) {
                         dismiss()
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                             controller.restoreRequest = .init(url: beforeURL)
                         }
                     }
                 }
-                Button("Concluir") { dismiss() }
+                Button(L("Concluir")) { dismiss() }
                     .keyboardShortcut(.defaultAction)
             }
         }
@@ -314,7 +314,7 @@ struct FactoryResetSheet: View {
     private func begin() {
         guard let url = controller.autoBackup(note: "Antes do padrão de fábrica"),
               let file = try? controller.backups.load(url) else {
-            controller.report("Não foi possível guardar a cópia de segurança; a restauração de fábrica foi cancelada.")
+            controller.report(L("Não foi possível guardar a cópia de segurança; a restauração de fábrica foi cancelada."))
             return
         }
         before = file

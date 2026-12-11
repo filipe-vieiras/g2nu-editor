@@ -27,7 +27,7 @@ struct ContentView: View {
         .navigationTitle(controller.editBuffer?.name ?? "G2Nu Editor")
         .navigationSubtitle(subtitle)
         .fileExporter(isPresented: $showExport, document: exportDoc, contentType: .json, defaultFilename: exportName) { result in
-            if case .failure(let e) = result { controller.report("Falha ao exportar: \(e.localizedDescription)") }
+            if case .failure(let e) = result { controller.report(L("Falha ao exportar: %@", e.localizedDescription)) }
         }
         .fileImporter(isPresented: $showImport, allowedContentTypes: [.json]) { result in
             do {
@@ -41,7 +41,7 @@ struct ContentView: View {
                     importChoices = file.patches
                 }
             } catch {
-                controller.report("Arquivo inválido: \(error.localizedDescription)")
+                controller.report(L("Arquivo inválido: %@", error.localizedDescription))
             }
         }
         .sheet(isPresented: Binding(get: { !importChoices.isEmpty }, set: { if !$0 { importChoices = [] } })) {
@@ -72,34 +72,34 @@ struct ContentView: View {
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         ToolbarItemGroup {
-            Button { controller.refresh() } label: { Label("Atualizar", systemImage: "arrow.clockwise") }
-                .help("Relê o patch atual da pedaleira (⌘R)")
+            Button { controller.refresh() } label: { Label(L("Atualizar"), systemImage: "arrow.clockwise") }
+                .help(L("Relê o patch atual da pedaleira (⌘R)"))
                 .disabled(controller.connection == .disconnected)
 
             Menu {
-                Button("Exportar backup dos 100 patches…") { controller.fileAction = .exportBackup }
+                Button(L("Exportar backup dos 100 patches…")) { controller.fileAction = .exportBackup }
                     .disabled(!controller.canExportBackup)
-                Button("Exportar patch atual…") { controller.fileAction = .exportPatch }
+                Button(L("Exportar patch atual…")) { controller.fileAction = .exportPatch }
                     .disabled(controller.editBuffer == nil)
-                Button("Abrir patch…") { controller.fileAction = .openPatch }
+                Button(L("Abrir patch…")) { controller.fileAction = .openPatch }
                     .disabled(controller.editBuffer == nil)
                 Divider()
-                Button("Restaurar patches de um backup…") { controller.restoreRequest = .init() }
+                Button(L("Restaurar patches de um backup…")) { controller.restoreRequest = .init() }
                     .disabled(controller.connection == .disconnected)
-                Button("Voltar ao padrão de fábrica…") { controller.showFactoryReset = true }
+                Button(L("Voltar ao padrão de fábrica…")) { controller.showFactoryReset = true }
                     .disabled(controller.connection == .disconnected)
                 Divider()
-                Button("Mostrar backups no Finder") { controller.backups.revealInFinder() }
+                Button(L("Mostrar backups no Finder")) { controller.backups.revealInFinder() }
             } label: {
-                Label("Backup", systemImage: "externaldrive")
+                Label(L("Backup"), systemImage: "externaldrive")
             }
-            .help(controller.canExportBackup ? "Backup e arquivos de patch" : "Backup e arquivos de patch (o backup fica disponível quando a lista terminar de carregar)")
+            .help(controller.canExportBackup ? L("Backup e arquivos de patch") : L("Backup e arquivos de patch (o backup fica disponível quando a lista terminar de carregar)"))
 
-            Button { openWindow(id: "song-pedal") } label: { Label("Pedal da Música", systemImage: "music.note.list") }
-                .help("Cria um timbre e um pedal a partir de um clipe do YouTube (⇧⌘M)")
+            Button { openWindow(id: "song-pedal") } label: { Label(L("Pedal da Música"), systemImage: "music.note.list") }
+                .help(L("Cria um timbre e um pedal a partir de um clipe do YouTube (⇧⌘M)"))
 
-            Button { openWindow(id: "help") } label: { Label("Ajuda", systemImage: "questionmark.circle") }
-                .help("Abre a ajuda (⌘?)")
+            Button { openWindow(id: "help") } label: { Label(L("Ajuda"), systemImage: "questionmark.circle") }
+                .help(L("Abre a ajuda (⌘?)"))
         }
     }
 
@@ -107,7 +107,7 @@ struct ContentView: View {
         switch action {
         case .exportBackup:
             guard let f = controller.exportBackup() else {
-                controller.report("Aguarde a lista de patches terminar de carregar para exportar o backup.")
+                controller.report(L("Aguarde a lista de patches terminar de carregar para exportar o backup."))
                 return
             }
             exportDoc = PatchFileDocument(file: f)
@@ -115,7 +115,7 @@ struct ContentView: View {
             showExport = true
         case .exportPatch:
             guard let p = controller.editBuffer else {
-                controller.report("Conecte a pedaleira e escolha um patch para exportar.")
+                controller.report(L("Conecte a pedaleira e escolha um patch para exportar."))
                 return
             }
             exportDoc = PatchFileDocument(file: PatchFile(patches: [.init(slot: controller.currentSlot, patch: p)]))
@@ -123,7 +123,7 @@ struct ContentView: View {
             showExport = true
         case .openPatch:
             guard controller.editBuffer != nil else {
-                controller.report("Conecte a pedaleira antes de abrir um patch: ele é carregado direto nela.")
+                controller.report(L("Conecte a pedaleira antes de abrir um patch: ele é carregado direto nela."))
                 return
             }
             showImport = true
@@ -132,7 +132,7 @@ struct ContentView: View {
 
     private var subtitle: String {
         switch controller.connection {
-        case .disconnected: "Desconectado"
+        case .disconnected: L("Desconectado")
         case .connected(_, let fw):
             "G2Nu/G2.1Nu" + (fw.map { " · firmware \($0)" } ?? "") + (controller.currentSlot.map { " · patch \(PedalController.label($0))" } ?? "")
         }
@@ -162,18 +162,18 @@ struct PatchList: View {
                         .foregroundStyle(controller.patchNames[slot] == nil ? .tertiary : .primary)
                     Spacer()
                     if slot == controller.currentSlot && controller.isModified {
-                        Circle().fill(.orange).frame(width: 7, height: 7).help("Alterado, não gravado")
+                        Circle().fill(.orange).frame(width: 7, height: 7).help(L("Alterado, não gravado"))
                     }
                 }
                 .tag(slot)
             }
         }
-        .searchable(text: $search, placement: .sidebar, prompt: "Buscar patch")
+        .searchable(text: $search, placement: .sidebar, prompt: L("Buscar patch"))
         .overlay(alignment: .bottom) {
             if controller.isLoadingList {
                 let loaded = controller.patchNames.compactMap { $0 }.count
                 ProgressView(value: Double(loaded), total: Double(G2NuProtocol.patchCount)) {
-                    Text("Lendo patches… \(loaded)/\(G2NuProtocol.patchCount)").font(.caption)
+                    Text(L("Lendo patches… %ld/%ld", loaded, G2NuProtocol.patchCount)).font(.caption)
                 }
                 .padding(10)
                 .background(.bar)
@@ -201,7 +201,7 @@ struct PatchEditorContent: View {
             VStack(alignment: .leading, spacing: 16) {
                 TipsBanner()
                 PatchHeader(patch: patch)
-                Text("Cadeia de efeitos").font(.title3.weight(.semibold))
+                Text(L("Cadeia de efeitos")).font(.title3.weight(.semibold))
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: CardFrame<EmptyView, EmptyView, EmptyView>.width, maximum: CardFrame<EmptyView, EmptyView, EmptyView>.width), spacing: 14, alignment: .top)], alignment: .leading, spacing: 12) {
                     ForEach(EffectCatalog.modules) { m in
                         ModuleCard(module: m, patch: patch, controller: controller)
@@ -228,8 +228,8 @@ struct PatchHeader: View {
     var body: some View {
         HStack(alignment: .center, spacing: 20) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Nome").font(.caption).foregroundStyle(.secondary)
-                TextField("Nome", text: $nameDraft)
+                Text(L("Nome")).font(.caption).foregroundStyle(.secondary)
+                TextField(L("Nome"), text: $nameDraft)
                     .font(.system(.title2, design: .monospaced).weight(.semibold))
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 190)
@@ -240,29 +240,29 @@ struct PatchHeader: View {
                     }
                     .onSubmit { controller.setName(nameDraft) }
                     .onChange(of: nameFocused) { _, focused in if !focused { controller.setName(nameDraft) } }
-                    .help("Até 8 caracteres ASCII. Enter para enviar à pedaleira.")
+                    .help(L("Até 8 caracteres ASCII. Enter para enviar à pedaleira."))
             }
 
             KnobView(title: "Patch Level", value: patch.level, max: 49, tint: .accentColor,
-                     label: { String($0 * 2 + 2) }, hint: "Volume geral do patch (2 a 100).",
+                     label: { String($0 * 2 + 2) }, hint: L("Volume geral do patch (2 a 100)."),
                      onChange: { controller.setLevel($0) })
                 .fixedSize()
 
             Spacer()
 
             if controller.isModified {
-                Label("Alterado", systemImage: "circle.fill")
+                Label(L("Alterado"), systemImage: "circle.fill")
                     .labelStyle(.titleAndIcon)
                     .font(.caption)
                     .foregroundStyle(.orange)
             }
-            Button("Reverter") { controller.revert() }
+            Button(L("Reverter")) { controller.revert() }
                 .disabled(!controller.isModified)
-                .help("Descarta as alterações e recarrega o patch gravado")
-            Button("Gravar…") { showStore = true }
+                .help(L("Descarta as alterações e recarrega o patch gravado"))
+            Button(L("Gravar…")) { showStore = true }
                 .keyboardShortcut("s")
                 .buttonStyle(.borderedProminent)
-                .help("Grava o patch na memória da pedaleira")
+                .help(L("Grava o patch na memória da pedaleira"))
         }
         .padding(16)
         .background(RoundedRectangle(cornerRadius: 12).fill(.background.secondary))
@@ -280,21 +280,21 @@ struct StoreSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Gravar \"\(patch.name)\"").font(.title3.weight(.semibold))
-            Picker("Destino", selection: $slot) {
+            Text(L("Gravar \"%@\"", patch.name)).font(.title3.weight(.semibold))
+            Picker(L("Destino"), selection: $slot) {
                 ForEach(0..<G2NuProtocol.patchCount, id: \.self) { s in
                     Text("\(PedalController.label(s))  \(controller.patchNames[s] ?? "")").tag(s)
                 }
             }
-            Text("O patch \(PedalController.label(slot)) \(controller.patchNames[slot].map { "(\"\($0)\") " } ?? "")será substituído na memória da pedaleira. O app guarda uma cópia automática antes; para desfazer use Arquivo › Restaurar patches de um backup….")
+            Text(L("O patch %@ %@será substituído na memória da pedaleira. O app guarda uma cópia automática antes; para desfazer use Arquivo › Restaurar patches de um backup….", PedalController.label(slot), controller.patchNames[slot].map { "(\"\($0)\") " } ?? ""))
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Spacer()
-                Button("Cancelar", role: .cancel) { dismiss() }
+                Button(L("Cancelar"), role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button("Gravar") {
+                Button(L("Gravar")) {
                     controller.store(toSlot: slot)
                     dismiss()
                 }
@@ -312,11 +312,11 @@ struct DisconnectedView: View {
 
     var body: some View {
         ContentUnavailableView {
-            Label("Pedaleira não conectada", systemImage: "cable.connector.slash")
+            Label(L("Pedaleira não conectada"), systemImage: "cable.connector.slash")
         } description: {
             Text(controller.status)
         } actions: {
-            Button("Tentar novamente") { controller.connect() }
+            Button(L("Tentar novamente")) { controller.connect() }
         }
     }
 }
@@ -330,8 +330,8 @@ struct ImportPickerSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Escolha o patch para carregar").font(.title3.weight(.semibold))
-            Text("Ele vai para o buffer de edição; nada é gravado até você usar \"Gravar…\".")
+            Text(L("Escolha o patch para carregar")).font(.title3.weight(.semibold))
+            Text(L("Ele vai para o buffer de edição; nada é gravado até você usar \"Gravar…\"."))
                 .font(.callout).foregroundStyle(.secondary)
             List(Array(entries.enumerated()), id: \.offset) { _, e in
                 Button {
@@ -349,7 +349,7 @@ struct ImportPickerSheet: View {
                 .disabled(e.patch == nil)
             }
             .frame(height: 320)
-            HStack { Spacer(); Button("Cancelar", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction) }
+            HStack { Spacer(); Button(L("Cancelar"), role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction) }
         }
         .padding(20)
         .frame(width: 380)

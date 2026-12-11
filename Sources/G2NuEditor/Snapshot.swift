@@ -47,6 +47,10 @@ enum Snapshot {
     static func runIfRequested() {
         let args = CommandLine.arguments
         if args.contains("--restore-selftest") { restoreSelfTest() }
+        if args.contains("--write-sample-pedals") { writeSamplePedals(); exit(0) }
+        if let i = args.firstIndex(of: "--render-window"), args.indices.contains(i + 1) {
+            renderWindow(to: URL(fileURLWithPath: args[i + 1]))
+        }
         guard let i = args.firstIndex(of: "--render-snapshot"), args.indices.contains(i + 1) else { return }
         let url = URL(fileURLWithPath: args[i + 1])
         let dark = ProcessInfo.processInfo.environment["SNAPSHOT_DARK"] == "1"
@@ -120,5 +124,66 @@ enum Snapshot {
         }
         .padding(24)
         .background(Color(white: 0.16))
+    }
+
+    /// `G2NuEditor --write-sample-pedals`: cria pedais de exemplo na biblioteca
+    /// (use com G2NU_SUPPORT_DIR apontando para uma pasta temporária).
+    static func writeSamplePedals() {
+        let samples: [(String, String, [String])] = [
+            ("Nirvana", "Nirvana - Smells Like Teen Spirit (Official Music Video)", ["#C9A227", "#3B2F1E"]),
+            ("U2", "U2 - Where The Streets Have No Name", ["#1B2A49", "#C24D2C"]),
+            ("Metallica", "Metallica - Enter Sandman (Official Music Video)", ["#0B0B0B", "#3A3A3A"]),
+            ("Bob Marley", "Bob Marley - Could You Be Loved", []),
+            ("Djavan", "Djavan - Oceano", ["#1F6E8C", "#E8D8B0"]),
+        ]
+        let zero = Patch(bytes: [UInt8](repeating: 0, count: PatchLayout.byteCount))
+        for (band, title, palette) in samples.reversed() {
+            let d = LocalToneDesigner.design(band: band, videoTitle: title, features: nil, palette: palette)
+            var p = SongPedal(band: band, design: d, palette: palette, warnings: [], patchHex: "")
+            p.patch = d.makePatch(base: zero).patch
+            SongPedalLibrary.shared.add(p)
+        }
+        print("pedais de exemplo:", SongPedalLibrary.shared.pedals.count)
+    }
+
+    /// `G2NuEditor --render-window <png>`: abre a janela principal de verdade
+    /// (controles nativos incluídos) fora da tela e salva uma imagem dela.
+    /// O app pode capturar a própria janela sem permissão de gravação de tela.
+    static func renderWindow(to url: URL) {
+        let env = ProcessInfo.processInfo.environment
+        let dark = env["SNAPSHOT_DARK"] == "1"
+        let width = Double(env["SNAPSHOT_WIDTH"] ?? "") ?? 1560
+        let height = Double(env["SNAPSHOT_HEIGHT"] ?? "") ?? 1700
+        UserDefaults.standard.set(true, forKey: "welcomeSeen")
+        let app = NSApplication.shared
+        app.setActivationPolicy(.accessory)
+        app.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        let controller = PedalController()
+        if let path = env["G2NU_DEMO_BACKUP"],
+           let data = try? Data(contentsOf: URL(fileURLWithPath: path)),
+           let file = try? JSONDecoder().decode(PatchFile.self, from: data) {
+            controller.loadDemo(file, slot: Int(env["G2NU_DEMO_SLOT"] ?? "") ?? 0)
+        }
+        let host = NSHostingView(rootView: ContentView().environment(controller))
+        host.sceneBridgingOptions = [.toolbars, .title]
+        let window = NSWindow(contentRect: NSRect(x: -12000, y: -12000, width: width, height: height),
+                              styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+                              backing: .buffered, defer: false)
+        window.toolbarStyle = .unified
+        window.contentView = host
+        window.setFrame(NSRect(x: -12000, y: -12000, width: width, height: height), display: true)
+        window.orderFrontRegardless()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) {
+            MainActor.assumeIsolated {
+                window.setFrame(NSRect(x: -12000, y: -12000, width: width, height: height), display: true)
+                guard let frameView = window.contentView?.superview,
+                      let rep = frameView.bitmapImageRepForCachingDisplay(in: frameView.bounds) else { exit(1) }
+                frameView.cacheDisplay(in: frameView.bounds, to: rep)
+                try? rep.representation(using: .png, properties: [:])?.write(to: url)
+                print("janela:", url.path, rep.pixelsWide, "x", rep.pixelsHigh, "patch:", controller.editBuffer?.name ?? "-")
+                exit(0)
+            }
+        }
+        RunLoop.main.run()
     }
 }

@@ -63,20 +63,20 @@ struct ModuleCard: View {
             Button { showInfo.toggle() } label: { Image(systemName: "info.circle") }
                 .buttonStyle(.borderless)
                 .foregroundStyle(.secondary)
-                .help("O que faz \(module.key)\(effect.map { " / \($0.name)" } ?? "")?")
+                .help(L("O que faz %@?", module.key + (effect.map { " / \($0.name)" } ?? "")))
                 .popover(isPresented: $showInfo, arrowEdge: .bottom) { ModuleInfoPopover(module: module, effect: effect) }
             Spacer()
             if module.hasOnOff {
-                Toggle("Ligado", isOn: Binding(get: { isOn }, set: { controller.setOn($0, module: module.index) }))
+                Toggle(L("Ligado"), isOn: Binding(get: { isOn }, set: { controller.setOn($0, module: module.index) }))
                     .toggleStyle(.switch)
                     .controlSize(.mini)
                     .labelsHidden()
                     .tint(module.tint)
-                    .help(isOn ? "Desligar \(module.displayName)" : "Ligar \(module.displayName)")
+                    .help(isOn ? L("Desligar %@", module.displayName) : L("Ligar %@", module.displayName))
             }
         } selector: {
             if module.hasTypeSelector {
-                Picker("Tipo", selection: Binding(get: { typeIndex }, set: { controller.setValue($0, module: module.index, prm: 1) })) {
+                Picker(L("Tipo"), selection: Binding(get: { typeIndex }, set: { controller.setValue($0, module: module.index, prm: 1) })) {
                     ForEach(Array(module.types.enumerated()), id: \.offset) { i, t in
                         Text(t.name).tag(i)
                     }
@@ -92,7 +92,7 @@ struct ModuleCard: View {
             if module.key == "CAB" {
                 VStack(spacing: 6) {
                     CabinetView(typeName: effect?.name ?? "")
-                    Text("Usado no modo DIRECT da pedaleira")
+                    Text(L("Usado no modo DIRECT da pedaleira"))
                         .font(.caption2).foregroundStyle(.secondary)
                 }
                 .help(description)
@@ -118,14 +118,14 @@ struct PedalCard: View {
             Button { showInfo.toggle() } label: { Image(systemName: "info.circle") }
                 .buttonStyle(.borderless)
                 .foregroundStyle(.secondary)
-                .help("O que faz o pedal de expressão?")
+                .help(L("O que faz o pedal de expressão?"))
                 .popover(isPresented: $showInfo, arrowEdge: .bottom) {
-                    Text("O pedal de expressão (embutido na G2.1Nu, ou FP01/FP02 na entrada CONTROL IN da G2Nu) controla o volume ou um parâmetro do efeito escolhido.\n\nMín é o valor com o pedal para cima e Máx com o pedal para baixo. Se Mín for maior que Máx, o efeito fica invertido.")
+                    Text(L("O pedal de expressão (embutido na G2.1Nu, ou FP01/FP02 na entrada CONTROL IN da G2Nu) controla o volume ou um parâmetro do efeito escolhido.\n\nMín é o valor com o pedal para cima e Máx com o pedal para baixo. Se Mín for maior que Máx, o efeito fica invertido."))
                         .padding(16).frame(width: 300).fixedSize(horizontal: false, vertical: true)
                 }
             Spacer()
         } selector: {
-            Picker("Controla", selection: Binding(get: { target }, set: { controller.setPedal(target: $0) })) {
+            Picker(L("Controla"), selection: Binding(get: { target }, set: { controller.setPedal(target: $0) })) {
                 ForEach(Array(EffectCatalog.pedalTargets.enumerated()), id: \.offset) { i, n in Text(n).tag(i) }
             }
             .labelsHidden()
@@ -133,14 +133,14 @@ struct PedalCard: View {
         } content: {
             VStack(spacing: 6) {
                 ExpressionPedalView(target: targetName, active: target != 0)
-                    .help("Mín = pedal para cima, Máx = pedal para baixo.")
+                    .help(L("Mín = pedal para cima, Máx = pedal para baixo."))
                 if target != 0 {
                     HStack(spacing: 10) {
-                        stepper("Mín", field: PatchLayout.pedalMin) { controller.setPedal(min: $0) }
-                        stepper("Máx", field: PatchLayout.pedalMax) { controller.setPedal(max: $0) }
+                        stepper(L("Mín"), field: PatchLayout.pedalMin) { controller.setPedal(min: $0) }
+                        stepper(L("Máx"), field: PatchLayout.pedalMax) { controller.setPedal(max: $0) }
                     }
                 } else {
-                    Text("Escolha o que o pedal controla").font(.caption2).foregroundStyle(.secondary)
+                    Text(L("Escolha o que o pedal controla")).font(.caption2).foregroundStyle(.secondary)
                 }
             }
         }

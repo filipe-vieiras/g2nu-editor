@@ -10,12 +10,12 @@ public enum Genre: String, CaseIterable, Codable, Sendable {
         switch self {
         case .metal: "metal"
         case .hardRock: "hard rock"
-        case .classicRock: "rock clássico"
+        case .classicRock: L("rock clássico")
         case .punk: "punk"
         case .grunge: "grunge"
-        case .alternative: "rock alternativo"
-        case .atmospheric: "rock atmosférico"
-        case .psychedelic: "psicodélico"
+        case .alternative: L("rock alternativo")
+        case .atmospheric: L("rock atmosférico")
+        case .psychedelic: L("psicodélico")
         case .blues: "blues"
         case .funk: "funk"
         case .pop: "pop"
@@ -23,7 +23,7 @@ public enum Genre: String, CaseIterable, Codable, Sendable {
         case .country: "country"
         case .surf: "surf music"
         case .reggae: "reggae"
-        case .acoustic: "acústico / MPB"
+        case .acoustic: L("acústico / MPB")
         }
     }
 }
@@ -83,18 +83,18 @@ public enum LocalToneDesigner {
         if let d = p.delay {
             if let fixed = d.fixedMs {
                 delayMs = fixed
-                delayNote = "slapback curto (\(fixed) ms)"
+                delayNote = L("slapback curto (%ld ms)", fixed)
             } else if let bpm {
                 delayMs = Int(clamp(60000 / bpm * d.subdivision, 60, 2000).rounded())
-                delayNote = "\(subdivisionName(d.subdivision)) a \(Int(bpm.rounded())) BPM (\(delayMs!) ms)"
+                delayNote = L("%@ a %ld BPM (%ld ms)", subdivisionName(d.subdivision), Int(bpm.rounded()), delayMs!)
             } else {
                 delayMs = d.defaultMs
-                delayNote = "\(d.defaultMs) ms (andamento não medido)"
+                delayNote = L("%ld ms (andamento não medido)", d.defaultMs)
             }
         }
         // Estéreo largo em som limpo sugere chorus/dobras.
         if p.mod == nil, let c = features?.stereoCorrelation, c < 0.55, p.gain < 45 {
-            p.mod = .init(type: "StereoCho", params: [("Depth", "40"), ("Rate", "12"), ("Mix", "40")], why: "a gravação tem imagem estéreo larga (guitarras dobradas ou chorus)")
+            p.mod = .init(type: "StereoCho", params: [("Depth", "40"), ("Rate", "12"), ("Mix", "40")], why: L("a gravação tem imagem estéreo larga (guitarras dobradas ou chorus)"))
         }
 
         // Monta os módulos.
@@ -114,19 +114,19 @@ public enum LocalToneDesigner {
         }
         let gain = Int(clamp(Double(p.gain), 0, 100))
         if gain >= 45 {
-            add("ZNR", true, "ZNR", [("THRSH", String(gain >= 75 ? 7 : 5))], "corta o chiado que aparece com ganho alto")
+            add("ZNR", true, "ZNR", [("THRSH", String(gain >= 75 ? 7 : 5))], L("corta o chiado que aparece com ganho alto"))
         } else {
             add("ZNR", false, "ZNR", [], "")
         }
         if p.driveType == "Aco.Sim" {
-            add("DRIVE", true, "Aco.Sim", [("Top", "6"), ("Body", "6"), ("Level", String(p.driveLevel))], "simula violão a partir da guitarra, como nas gravações acústicas do estilo")
+            add("DRIVE", true, "Aco.Sim", [("Top", "6"), ("Body", "6"), ("Level", String(p.driveLevel))], L("simula violão a partir da guitarra, como nas gravações acústicas do estilo"))
         } else {
             add("DRIVE", true, p.driveType, [("Gain", String(gain)), ("Tone", String(p.tone)), ("Level", String(p.driveLevel))],
-                "\(p.driveWhy); ganho \(gain) " + (features != nil ? "ajustado pela saturação medida no clipe" : "típico do estilo"))
+                features != nil ? L("%@; ganho %ld ajustado pela saturação medida no clipe", p.driveWhy, gain) : L("%@; ganho %ld típico do estilo", p.driveWhy, gain))
         }
         add("EQ", true, "Equalizer", zip(["160Hz", "400Hz", "800Hz", "3.2kHz", "6.4kHz", "12kHz"], eq).map { ($0, signed($1)) },
-            features != nil ? "curva do estilo com um pouco do equilíbrio de graves e agudos da gravação" : "curva típica do estilo")
-        add("CAB", true, p.cab, [], "gabinete para usar no modo DIRECT (fone ou mesa)")
+            features != nil ? L("curva do estilo com um pouco do equilíbrio de graves e agudos da gravação") : L("curva típica do estilo"))
+        add("CAB", true, p.cab, [], L("gabinete para usar no modo DIRECT (fone ou mesa)"))
         if let m = p.mod {
             add("MOD", true, m.type, m.params, m.why)
         } else {
@@ -139,7 +139,7 @@ public enum LocalToneDesigner {
             add("DELAY", false, "Delay", [], "")
         }
         add("REVERB", true, p.reverbType, [("Decay", String(reverbDecay)), ("Tone", String(reverbTone)), ("Mix", String(reverbMix))],
-            p.reverbWhy + (features?.decayDBPerSecond != nil ? " (quantidade pela ambiência medida: \(features!.ambienceLabel))" : ""))
+            features?.decayDBPerSecond != nil ? L("%@ (quantidade pela ambiência medida: %@)", p.reverbWhy, features!.ambienceLabel) : p.reverbWhy)
 
         // Knobs em destaque.
         var knobs: [ToneDesign.Knob] = []
@@ -161,24 +161,24 @@ public enum LocalToneDesigner {
 
         // Textos.
         let confidence = known != nil && features != nil ? "média" : "baixa"
-        var summary = "Timbre de \(genre.label)"
+        var summary: String
         if known != nil {
-            summary += ", o estilo de \(band) na tabela do app."
+            summary = L("Timbre de %@, o estilo de %@ na tabela do app.", genre.label, band)
         } else if hinted != nil {
-            summary += " (pistas no título do vídeo)."
+            summary = L("Timbre de %@ (pistas no título do vídeo).", genre.label)
         } else if fromAudio != nil {
-            summary += " (deduzido pelo som do clipe, já que a banda não está na tabela do app)."
+            summary = L("Timbre de %@ (deduzido pelo som do clipe, já que a banda não está na tabela do app).", genre.label)
         } else {
-            summary += " (padrão: a banda não está na tabela do app e o áudio não foi medido)."
+            summary = L("Timbre de %@ (padrão: a banda não está na tabela do app e o áudio não foi medido).", genre.label)
         }
         summary += " \(p.description)"
-        if let bpm { summary += " O delay acompanha o andamento de \(Int(bpm.rounded())) BPM." }
-        if features == nil { summary += " Sem escutar o clipe, os ajustes vêm só do estilo." }
+        if let bpm { summary += " " + L("O delay acompanha o andamento de %ld BPM.", Int(bpm.rounded())) }
+        if features == nil { summary += " " + L("Sem escutar o clipe, os ajustes vêm só do estilo.") }
 
         let name = Patch.sanitizeName(asciiFold(song).replacingOccurrences(of: " ", with: ""))
         return ToneDesign(
             song: song, artist: band, summary: summary, playingTips: p.tips, confidence: confidence,
-            patchName: name.isEmpty ? "Musica" : name, patchLevel: p.patchLevel, modules: modules,
+            patchName: name.isEmpty ? L("Musica") : name, patchLevel: p.patchLevel, modules: modules,
             pedal: .init(target: "VOLUME", min: 0, max: 100), knobs: knobs, style: style)
     }
 
@@ -276,174 +276,174 @@ public enum LocalToneDesigner {
     static func profile(_ g: Genre) -> Profile {
         switch g {
         case .metal:
-            return Profile(driveType: "MetalWRLD", gain: 85, tone: 18, driveLevel: 64, driveWhy: "amp de alto ganho para riffs pesados", gainLabel: "BRUTAL",
-                           efx: .init(type: "Booster", params: [("Range", "3"), ("Tone", "6"), ("Level", "70")], why: "empurra o amp e aperta os graves, como um overdrive na frente do amplificador"),
+            return Profile(driveType: "MetalWRLD", gain: 85, tone: 18, driveLevel: 64, driveWhy: L("amp de alto ganho para riffs pesados"), gainLabel: "BRUTAL",
+                           efx: .init(type: "Booster", params: [("Range", "3"), ("Tone", "6"), ("Level", "70")], why: L("empurra o amp e aperta os graves, como um overdrive na frente do amplificador")),
                            eq: [3, -2, -4, 3, 4, 0], cab: "STACK",
-                           delay: nil, reverbType: "Room", reverbDecay: 5, reverbMix: 10, reverbWhy: "sala curta para não embolar a palhetada rápida",
+                           delay: nil, reverbType: "Room", reverbDecay: 5, reverbMix: 10, reverbWhy: L("sala curta para não embolar a palhetada rápida"),
                            patchLevel: 72,
-                           description: "Distorção pesada com médios recortados e graves firmes, pouco efeito de ambiente para o riff ficar seco e preciso.",
-                           tips: "Palhetada alternada firme com palm mute nas cordas graves; use o captador da ponte. Se embolar, baixe o GAIN antes de mexer no EQ.",
+                           description: L("Distorção pesada com médios recortados e graves firmes, pouco efeito de ambiente para o riff ficar seco e preciso."),
+                           tips: L("Palhetada alternada firme com palm mute nas cordas graves; use o captador da ponte. Se embolar, baixe o GAIN antes de mexer no EQ."),
                            body: "#1A1A1A", ink: "#E6E6E6", accent: "#E5261F",
                            finishes: ["worn", "metallic"], fonts: ["gothic", "impact"], decorations: ["lightning", "flames"],
                            words: ["Doom", "Forge", "Inferno", "Riff", "Abyss"])
         case .hardRock:
-            return Profile(driveType: "MS Drive", gain: 68, tone: 17, driveLevel: 68, driveWhy: "Marshall com ganho alto, o som clássico do hard rock", gainLabel: "CRUNCH",
+            return Profile(driveType: "MS Drive", gain: 68, tone: 17, driveLevel: 68, driveWhy: L("Marshall com ganho alto, o som clássico do hard rock"), gainLabel: "CRUNCH",
                            eq: [2, 0, 2, 3, 1, -1], cab: "STACK",
-                           delay: .init(type: "AnalogDLY", subdivision: 0.5, defaultMs: 360, feedback: 20, mix: 14, why: "delay analógico discreto nos solos"),
-                           reverbType: "Hall", reverbDecay: 10, reverbMix: 16, reverbWhy: "hall moderado de palco",
-                           description: "Crunch forte de amplificador valvulado, médios presentes para os riffs cortarem a mix e um pouco de delay para os solos.",
-                           tips: "Captador da ponte para os riffs; baixe o volume da guitarra para limpar o som nas partes mais leves.",
+                           delay: .init(type: "AnalogDLY", subdivision: 0.5, defaultMs: 360, feedback: 20, mix: 14, why: L("delay analógico discreto nos solos")),
+                           reverbType: "Hall", reverbDecay: 10, reverbMix: 16, reverbWhy: L("hall moderado de palco"),
+                           description: L("Crunch forte de amplificador valvulado, médios presentes para os riffs cortarem a mix e um pouco de delay para os solos."),
+                           tips: L("Captador da ponte para os riffs; baixe o volume da guitarra para limpar o som nas partes mais leves."),
                            body: "#8E1B1B", ink: "#F7E7C6", accent: "#FFB300",
                            finishes: ["sparkle", "gloss"], fonts: ["impact", "western"], decorations: ["lightning", "stars"],
                            words: ["Thunder", "Highway", "Rocket", "Volt", "Stack"])
         case .classicRock:
-            return Profile(driveType: "MS Crunch", gain: 50, tone: 16, driveLevel: 72, driveWhy: "Marshall plexi em crunch, base do rock dos anos 60–70", gainLabel: "CRUNCH",
+            return Profile(driveType: "MS Crunch", gain: 50, tone: 16, driveLevel: 72, driveWhy: L("Marshall plexi em crunch, base do rock dos anos 60–70"), gainLabel: "CRUNCH",
                            eq: [1, 1, 3, 2, 0, -2], cab: "STACK",
-                           delay: .init(type: "AnalogDLY", subdivision: 0.5, defaultMs: 380, feedback: 18, mix: 12, why: "eco analógico curto"),
-                           reverbType: "Room", reverbDecay: 10, reverbMix: 18, reverbWhy: "sala de estúdio",
-                           description: "Crunch de amplificador valvulado com médios quentes, que responde à palhetada: forte suja, leve limpa.",
-                           tips: "Varie a força da palhetada e o volume da guitarra: o crunch responde. Captador do braço para solos mais macios.",
+                           delay: .init(type: "AnalogDLY", subdivision: 0.5, defaultMs: 380, feedback: 18, mix: 12, why: L("eco analógico curto")),
+                           reverbType: "Room", reverbDecay: 10, reverbMix: 18, reverbWhy: L("sala de estúdio"),
+                           description: L("Crunch de amplificador valvulado com médios quentes, que responde à palhetada: forte suja, leve limpa."),
+                           tips: L("Varie a força da palhetada e o volume da guitarra: o crunch responde. Captador do braço para solos mais macios."),
                            body: "#2F5D50", ink: "#F3E9D2", accent: "#F2A541",
                            finishes: ["gloss", "worn"], fonts: ["copperplate", "western"], decorations: ["stars", "stripes"],
                            words: ["Vintage", "Road", "Fever", "Classic", "Revival"])
         case .punk:
-            return Profile(driveType: "Dist +", gain: 72, tone: 19, driveLevel: 70, driveWhy: "distorção crua e direta", gainLabel: "FURY",
+            return Profile(driveType: "Dist +", gain: 72, tone: 19, driveLevel: 70, driveWhy: L("distorção crua e direta"), gainLabel: "FURY",
                            eq: [2, 1, 3, 3, 2, 0], cab: "STACK",
-                           delay: nil, reverbType: "Room", reverbDecay: 4, reverbMix: 8, reverbWhy: "quase seco, do jeito do punk",
+                           delay: nil, reverbType: "Room", reverbDecay: 4, reverbMix: 8, reverbWhy: L("quase seco, do jeito do punk"),
                            patchLevel: 78,
-                           description: "Distorção crua com médios na frente e quase nenhum efeito: o som é a palhetada.",
-                           tips: "Power chords com palhetada para baixo, rápida e constante, no captador da ponte.",
+                           description: L("Distorção crua com médios na frente e quase nenhum efeito: o som é a palhetada."),
+                           tips: L("Power chords com palhetada para baixo, rápida e constante, no captador da ponte."),
                            body: "#F2E21B", ink: "#111111", accent: "#E4002B",
                            finishes: ["matte", "worn"], fonts: ["marker", "impact"], decorations: ["checker", "lightning"],
                            words: ["Riot", "Noise", "Rush", "Kick", "Garage"])
         case .grunge:
-            return Profile(driveType: "GreatMuff", gain: 70, tone: 13, driveLevel: 70, driveWhy: "fuzz grosso estilo Big Muff, base do som de Seattle", gainLabel: "FUZZ",
+            return Profile(driveType: "GreatMuff", gain: 70, tone: 13, driveLevel: 70, driveWhy: L("fuzz grosso estilo Big Muff, base do som de Seattle"), gainLabel: "FUZZ",
                            eq: [4, 2, -2, 2, 1, -2], cab: "STACK",
-                           mod: nil, delay: nil, reverbType: "Room", reverbDecay: 8, reverbMix: 14, reverbWhy: "sala de garagem",
-                           description: "Fuzz grosso e escuro, médios cavados e graves fartos; alterne com partes limpas na dinâmica do estilo.",
-                           tips: "Estrofes limpas (baixe o volume da guitarra) e refrões no talo. Captador da ponte com o tone um pouco fechado.",
+                           mod: nil, delay: nil, reverbType: "Room", reverbDecay: 8, reverbMix: 14, reverbWhy: L("sala de garagem"),
+                           description: L("Fuzz grosso e escuro, médios cavados e graves fartos; alterne com partes limpas na dinâmica do estilo."),
+                           tips: L("Estrofes limpas (baixe o volume da guitarra) e refrões no talo. Captador da ponte com o tone um pouco fechado."),
                            body: "#4A5240", ink: "#EDE6D3", accent: "#C8553D",
                            finishes: ["worn", "matte"], fonts: ["typewriter", "marker"], decorations: ["none", "diamonds"],
                            words: ["Sludge", "Rain", "Static", "Fuzz", "Flannel"])
         case .alternative:
-            return Profile(driveType: "VX Combo", gain: 38, tone: 18, driveLevel: 74, driveWhy: "combo Vox em crunch leve, brilhante e articulado", gainLabel: "DRIVE",
+            return Profile(driveType: "VX Combo", gain: 38, tone: 18, driveLevel: 74, driveWhy: L("combo Vox em crunch leve, brilhante e articulado"), gainLabel: "DRIVE",
                            eq: [0, -1, 2, 3, 2, 0], cab: "COMBO",
-                           delay: .init(type: "Delay", subdivision: 0.75, defaultMs: 420, feedback: 26, mix: 16, why: "delay rítmico"),
-                           reverbType: "Room", reverbDecay: 12, reverbMix: 20, reverbWhy: "sala aberta",
-                           description: "Crunch leve e brilhante de combo, notas separadas nos acordes e um delay rítmico no fundo.",
-                           tips: "Acordes abertos e arpejos com captador do meio ou da ponte; deixe as notas soarem.",
+                           delay: .init(type: "Delay", subdivision: 0.75, defaultMs: 420, feedback: 26, mix: 16, why: L("delay rítmico")),
+                           reverbType: "Room", reverbDecay: 12, reverbMix: 20, reverbWhy: L("sala aberta"),
+                           description: L("Crunch leve e brilhante de combo, notas separadas nos acordes e um delay rítmico no fundo."),
+                           tips: L("Acordes abertos e arpejos com captador do meio ou da ponte; deixe as notas soarem."),
                            body: "#2B4C7E", ink: "#F5F5F5", accent: "#FF6F59",
                            finishes: ["gloss", "matte"], fonts: ["futura", "rounded"], decorations: ["circles", "skyline"],
                            words: ["Echo", "Signal", "Static", "Paper", "Neon"])
         case .atmospheric:
-            return Profile(driveType: "Z Clean", gain: 30, tone: 18, driveLevel: 74, driveWhy: "limpo com um toque de saturação", gainLabel: "EDGE",
-                           comp: .init(type: "COMP", params: [("Sense", "5"), ("ATTCK", "Fast"), ("Level", "70")], why: "iguala as notas para o delay repetir por igual"),
+            return Profile(driveType: "Z Clean", gain: 30, tone: 18, driveLevel: 74, driveWhy: L("limpo com um toque de saturação"), gainLabel: "EDGE",
+                           comp: .init(type: "COMP", params: [("Sense", "5"), ("ATTCK", "Fast"), ("Level", "70")], why: L("iguala as notas para o delay repetir por igual")),
                            eq: [-2, -1, 1, 3, 3, 1], cab: "COMBO",
-                           mod: .init(type: "Chorus", params: [("Depth", "30"), ("Rate", "10"), ("Mix", "30")], why: "chorus suave para abrir o som"),
-                           delay: .init(type: "PingPongD", subdivision: 0.75, defaultMs: 450, feedback: 40, mix: 32, why: "delay em colcheia pontuada, a assinatura do estilo"),
-                           reverbType: "Hall", reverbDecay: 20, reverbMix: 32, reverbWhy: "hall longo para criar espaço",
+                           mod: .init(type: "Chorus", params: [("Depth", "30"), ("Rate", "10"), ("Mix", "30")], why: L("chorus suave para abrir o som")),
+                           delay: .init(type: "PingPongD", subdivision: 0.75, defaultMs: 450, feedback: 40, mix: 32, why: L("delay em colcheia pontuada, a assinatura do estilo")),
+                           reverbType: "Hall", reverbDecay: 20, reverbMix: 32, reverbWhy: L("hall longo para criar espaço"),
                            patchLevel: 74,
-                           description: "Guitarra limpa e brilhante cercada de delay rítmico e reverb longo: as repetições completam o ritmo.",
-                           tips: "Toque notas simples em colcheias e deixe o delay preencher. O tempo do delay precisa casar com o da música.",
+                           description: L("Guitarra limpa e brilhante cercada de delay rítmico e reverb longo: as repetições completam o ritmo."),
+                           tips: L("Toque notas simples em colcheias e deixe o delay preencher. O tempo do delay precisa casar com o da música."),
                            body: "#1F3A5F", ink: "#E8F1FF", accent: "#7FDBFF",
                            finishes: ["metallic", "gloss"], fonts: ["futura", "didot"], decorations: ["waves", "circles"],
                            words: ["Horizon", "Aurora", "Drift", "Halo", "Skyline"])
         case .psychedelic:
-            return Profile(driveType: "FuzzSmile", gain: 66, tone: 15, driveLevel: 70, driveWhy: "Fuzz Face, o fuzz dos anos 60", gainLabel: "FUZZ",
-                           efx: .init(type: "PedalCry", params: [("Freq", "26"), ("DryMX", "0"), ("Level", "70")], why: "wah: ligue o pedal de expressão em EFX para usar"),
+            return Profile(driveType: "FuzzSmile", gain: 66, tone: 15, driveLevel: 70, driveWhy: L("Fuzz Face, o fuzz dos anos 60"), gainLabel: "FUZZ",
+                           efx: .init(type: "PedalCry", params: [("Freq", "26"), ("DryMX", "0"), ("Level", "70")], why: L("wah: ligue o pedal de expressão em EFX para usar")),
                            eq: [2, 1, 2, 1, 0, -2], cab: "COMBO",
-                           mod: .init(type: "Phaser", params: [("Rate", "8"), ("Color", "4 STG"), ("Level", "70")], why: "phaser lento girando o som"),
-                           delay: .init(type: "AnalogDLY", subdivision: 1.0, defaultMs: 480, feedback: 34, mix: 20, why: "eco analógico longo"),
-                           reverbType: "Spring", reverbDecay: 14, reverbMix: 24, reverbWhy: "mola de amplificador vintage",
-                           description: "Fuzz vintage com phaser e eco analógico: som que gira e se espalha.",
-                           tips: "Solos com bends largos; mexa no volume da guitarra para ir do fuzz ao quase limpo.",
+                           mod: .init(type: "Phaser", params: [("Rate", "8"), ("Color", "4 STG"), ("Level", "70")], why: L("phaser lento girando o som")),
+                           delay: .init(type: "AnalogDLY", subdivision: 1.0, defaultMs: 480, feedback: 34, mix: 20, why: L("eco analógico longo")),
+                           reverbType: "Spring", reverbDecay: 14, reverbMix: 24, reverbWhy: L("mola de amplificador vintage"),
+                           description: L("Fuzz vintage com phaser e eco analógico: som que gira e se espalha."),
+                           tips: L("Solos com bends largos; mexa no volume da guitarra para ir do fuzz ao quase limpo."),
                            body: "#5B1A6E", ink: "#F7E3B5", accent: "#FF4FD8",
                            finishes: ["sparkle", "gloss"], fonts: ["psychedelic", "chalk"], decorations: ["circles", "waves"],
                            words: ["Haze", "Prism", "Mirage", "Kaleido", "Cosmic"])
         case .blues:
-            return Profile(driveType: "US Blues", gain: 40, tone: 16, driveLevel: 74, driveWhy: "Fender Tweed quase saturando", gainLabel: "GROWL",
-                           efx: .init(type: "Booster", params: [("Range", "2"), ("Tone", "6"), ("Level", "72")], why: "um empurrão no amplificador, como um Tube Screamer"),
+            return Profile(driveType: "US Blues", gain: 40, tone: 16, driveLevel: 74, driveWhy: L("Fender Tweed quase saturando"), gainLabel: "GROWL",
+                           efx: .init(type: "Booster", params: [("Range", "2"), ("Tone", "6"), ("Level", "72")], why: L("um empurrão no amplificador, como um Tube Screamer")),
                            eq: [0, 2, 3, 1, -1, -3], cab: "TWEED",
-                           delay: .init(type: "AnalogDLY", subdivision: 0, fixedMs: 110, defaultMs: 110, feedback: 8, mix: 12, why: "slapback"),
-                           reverbType: "Spring", reverbDecay: 12, reverbMix: 20, reverbWhy: "mola de combo",
-                           description: "Amp valvulado no limite da saturação com médios gordos: suja quando você ataca e limpa quando toca leve.",
-                           tips: "Bends e vibrato com a mão esquerda; controle a sujeira pela força da palhetada e pelo volume da guitarra.",
+                           delay: .init(type: "AnalogDLY", subdivision: 0, fixedMs: 110, defaultMs: 110, feedback: 8, mix: 12, why: L("slapback")),
+                           reverbType: "Spring", reverbDecay: 12, reverbMix: 20, reverbWhy: L("mola de combo"),
+                           description: L("Amp valvulado no limite da saturação com médios gordos: suja quando você ataca e limpa quando toca leve."),
+                           tips: L("Bends e vibrato com a mão esquerda; controle a sujeira pela força da palhetada e pelo volume da guitarra."),
                            body: "#1D3557", ink: "#F1E3C8", accent: "#E09F3E",
                            finishes: ["worn", "gloss"], fonts: ["script", "typewriter"], decorations: ["notes", "stripes"],
                            words: ["Crossroad", "Bourbon", "Delta", "Midnight", "Smoke"])
         case .funk:
-            return Profile(driveType: "FD Combo", gain: 14, tone: 20, driveLevel: 76, driveWhy: "Fender limpo e estalado", gainLabel: "SNAP",
-                           comp: .init(type: "COMP", params: [("Sense", "7"), ("ATTCK", "Fast"), ("Level", "72")], why: "compressão firme para o ataque estalar por igual"),
-                           efx: .init(type: "AutoWah", params: [("Sense", "5"), ("Reso", "6"), ("Level", "70")], why: "auto-wah que abre com a palhetada"),
+            return Profile(driveType: "FD Combo", gain: 14, tone: 20, driveLevel: 76, driveWhy: L("Fender limpo e estalado"), gainLabel: "SNAP",
+                           comp: .init(type: "COMP", params: [("Sense", "7"), ("ATTCK", "Fast"), ("Level", "72")], why: L("compressão firme para o ataque estalar por igual")),
+                           efx: .init(type: "AutoWah", params: [("Sense", "5"), ("Reso", "6"), ("Level", "70")], why: L("auto-wah que abre com a palhetada")),
                            eq: [-2, -1, 2, 3, 2, 0], cab: "COMBO",
-                           delay: nil, reverbType: "Room", reverbDecay: 6, reverbMix: 12, reverbWhy: "sala pequena",
-                           description: "Limpo, comprimido e estalado, com auto-wah respondendo à palhetada.",
-                           tips: "Levadas em semicolcheias com abafamento da mão esquerda; captador do meio ou da ponte, toque perto da ponte.",
+                           delay: nil, reverbType: "Room", reverbDecay: 6, reverbMix: 12, reverbWhy: L("sala pequena"),
+                           description: L("Limpo, comprimido e estalado, com auto-wah respondendo à palhetada."),
+                           tips: L("Levadas em semicolcheias com abafamento da mão esquerda; captador do meio ou da ponte, toque perto da ponte."),
                            body: "#E07A1F", ink: "#2A0E3D", accent: "#7B2CBF",
                            finishes: ["sparkle", "gloss"], fonts: ["rounded", "psychedelic"], decorations: ["stars", "circles"],
                            words: ["Groove", "Strut", "Boogie", "Disco", "Slick"])
         case .pop:
-            return Profile(driveType: "Z Clean", gain: 22, tone: 18, driveLevel: 74, driveWhy: "limpo moderno", gainLabel: "SHINE",
-                           comp: .init(type: "COMP", params: [("Sense", "5"), ("ATTCK", "Fast"), ("Level", "70")], why: "deixa a guitarra uniforme na mix"),
+            return Profile(driveType: "Z Clean", gain: 22, tone: 18, driveLevel: 74, driveWhy: L("limpo moderno"), gainLabel: "SHINE",
+                           comp: .init(type: "COMP", params: [("Sense", "5"), ("ATTCK", "Fast"), ("Level", "70")], why: L("deixa a guitarra uniforme na mix")),
                            eq: [-2, -1, 1, 2, 2, 1], cab: "COMBO",
-                           mod: .init(type: "Chorus", params: [("Depth", "24"), ("Rate", "12"), ("Mix", "24")], why: "chorus leve para brilhar"),
-                           delay: .init(type: "Delay", subdivision: 0.5, defaultMs: 300, feedback: 22, mix: 14, why: "delay curto em colcheia"),
-                           reverbType: "Hall", reverbDecay: 14, reverbMix: 22, reverbWhy: "hall moderno",
-                           description: "Limpo, brilhante e comprimido, com chorus e delay discretos para ocupar o fundo da mix.",
-                           tips: "Arpejos e acordes abertos; captador do meio para um som mais cristalino.",
+                           mod: .init(type: "Chorus", params: [("Depth", "24"), ("Rate", "12"), ("Mix", "24")], why: L("chorus leve para brilhar")),
+                           delay: .init(type: "Delay", subdivision: 0.5, defaultMs: 300, feedback: 22, mix: 14, why: L("delay curto em colcheia")),
+                           reverbType: "Hall", reverbDecay: 14, reverbMix: 22, reverbWhy: L("hall moderno"),
+                           description: L("Limpo, brilhante e comprimido, com chorus e delay discretos para ocupar o fundo da mix."),
+                           tips: L("Arpejos e acordes abertos; captador do meio para um som mais cristalino."),
                            body: "#F4A6C1", ink: "#2B1B3D", accent: "#5BC0EB",
                            finishes: ["gloss", "sparkle"], fonts: ["rounded", "futura"], decorations: ["stars", "diamonds"],
                            words: ["Candy", "Glow", "Starlight", "Sugar", "Shine"])
         case .jazz:
-            return Profile(driveType: "Z Clean", gain: 8, tone: 9, driveLevel: 74, driveWhy: "limpo e encorpado", gainLabel: "WARM",
-                           comp: .init(type: "COMP", params: [("Sense", "3"), ("ATTCK", "Slow"), ("Level", "70")], why: "compressão suave"),
+            return Profile(driveType: "Z Clean", gain: 8, tone: 9, driveLevel: 74, driveWhy: L("limpo e encorpado"), gainLabel: "WARM",
+                           comp: .init(type: "COMP", params: [("Sense", "3"), ("ATTCK", "Slow"), ("Level", "70")], why: L("compressão suave")),
                            eq: [2, 2, 0, -2, -4, -6], cab: "COMBO",
-                           delay: nil, reverbType: "Room", reverbDecay: 10, reverbMix: 16, reverbWhy: "sala de clube",
-                           description: "Limpo, escuro e redondo, com agudos cortados como numa semiacústica.",
-                           tips: "Captador do braço com o tone da guitarra mais fechado; palhetada leve ou com o polegar.",
+                           delay: nil, reverbType: "Room", reverbDecay: 10, reverbMix: 16, reverbWhy: L("sala de clube"),
+                           description: L("Limpo, escuro e redondo, com agudos cortados como numa semiacústica."),
+                           tips: L("Captador do braço com o tone da guitarra mais fechado; palhetada leve ou com o polegar."),
                            body: "#F2E8D5", ink: "#3A2A1A", accent: "#B23A48",
                            finishes: ["gloss", "matte"], fonts: ["didot", "script"], decorations: ["notes", "none"],
                            words: ["Blue Note", "Velvet", "Smoky", "Swing", "Lounge"])
         case .country:
-            return Profile(driveType: "FD Combo", gain: 24, tone: 22, driveLevel: 74, driveWhy: "Fender com twang", gainLabel: "TWANG",
-                           comp: .init(type: "COMP", params: [("Sense", "6"), ("ATTCK", "Fast"), ("Level", "72")], why: "o compressor que todo guitarrista country usa"),
+            return Profile(driveType: "FD Combo", gain: 24, tone: 22, driveLevel: 74, driveWhy: L("Fender com twang"), gainLabel: "TWANG",
+                           comp: .init(type: "COMP", params: [("Sense", "6"), ("ATTCK", "Fast"), ("Level", "72")], why: L("o compressor que todo guitarrista country usa")),
                            eq: [-1, -2, 1, 3, 3, 1], cab: "COMBO",
-                           delay: .init(type: "AnalogDLY", subdivision: 0, fixedMs: 120, defaultMs: 120, feedback: 10, mix: 16, why: "slapback"),
-                           reverbType: "Spring", reverbDecay: 10, reverbMix: 16, reverbWhy: "mola",
-                           description: "Limpo estalado com compressão e slapback: o twang do country.",
-                           tips: "Captador da ponte, híbrido (palheta + dedos) e double stops com bends.",
+                           delay: .init(type: "AnalogDLY", subdivision: 0, fixedMs: 120, defaultMs: 120, feedback: 10, mix: 16, why: L("slapback")),
+                           reverbType: "Spring", reverbDecay: 10, reverbMix: 16, reverbWhy: L("mola"),
+                           description: L("Limpo estalado com compressão e slapback: o twang do country."),
+                           tips: L("Captador da ponte, híbrido (palheta + dedos) e double stops com bends."),
                            body: "#C47A3A", ink: "#2B1B10", accent: "#FFE08A",
                            finishes: ["worn", "gloss"], fonts: ["western", "typewriter"], decorations: ["stars", "stripes"],
                            words: ["Rodeo", "Dust", "Ranch", "Outlaw", "Prairie"])
         case .surf:
-            return Profile(driveType: "FD Combo", gain: 18, tone: 22, driveLevel: 76, driveWhy: "Fender limpo e brilhante", gainLabel: "SURF",
+            return Profile(driveType: "FD Combo", gain: 18, tone: 22, driveLevel: 76, driveWhy: L("Fender limpo e brilhante"), gainLabel: "SURF",
                            eq: [-1, 0, 1, 3, 3, 1], cab: "COMBO",
-                           mod: .init(type: "Vibrato", params: [("Depth", "20"), ("Rate", "12"), ("Bal", "50")], why: "vibrato leve"),
-                           delay: nil, reverbType: "Spring", reverbDecay: 22, reverbMix: 48, reverbWhy: "muita mola, a assinatura da surf music",
-                           description: "Limpo brilhante afogado em reverb de mola.",
-                           tips: "Palhetada alternada rápida (tremolo picking) nas cordas graves; captador da ponte.",
+                           mod: .init(type: "Vibrato", params: [("Depth", "20"), ("Rate", "12"), ("Bal", "50")], why: L("vibrato leve")),
+                           delay: nil, reverbType: "Spring", reverbDecay: 22, reverbMix: 48, reverbWhy: L("muita mola, a assinatura da surf music"),
+                           description: L("Limpo brilhante afogado em reverb de mola."),
+                           tips: L("Palhetada alternada rápida (tremolo picking) nas cordas graves; captador da ponte."),
                            body: "#3FB7C9", ink: "#FFFFFF", accent: "#FFD23F",
                            finishes: ["gloss", "sparkle"], fonts: ["rounded", "marker"], decorations: ["waves", "stripes"],
                            words: ["Wave", "Tide", "Reef", "Pipeline", "Wipeout"])
         case .reggae:
-            return Profile(driveType: "FD Combo", gain: 12, tone: 18, driveLevel: 74, driveWhy: "limpo e seco", gainLabel: "SKANK",
-                           comp: .init(type: "COMP", params: [("Sense", "5"), ("ATTCK", "Fast"), ("Level", "70")], why: "ataque curto e igual"),
+            return Profile(driveType: "FD Combo", gain: 12, tone: 18, driveLevel: 74, driveWhy: L("limpo e seco"), gainLabel: "SKANK",
+                           comp: .init(type: "COMP", params: [("Sense", "5"), ("ATTCK", "Fast"), ("Level", "70")], why: L("ataque curto e igual")),
                            eq: [-4, -2, 2, 3, 1, -1], cab: "COMBO",
-                           mod: .init(type: "Chorus", params: [("Depth", "20"), ("Rate", "10"), ("Mix", "20")], why: "chorus sutil"),
-                           delay: .init(type: "Echo", subdivision: 0.75, defaultMs: 420, feedback: 30, mix: 16, why: "eco no contratempo"),
-                           reverbType: "Spring", reverbDecay: 10, reverbMix: 16, reverbWhy: "mola curta",
-                           description: "Limpo, sem graves e com ataque curto para o contratempo, com um eco de fundo.",
-                           tips: "Acordes curtos no contratempo, abafados logo depois; captador do meio ou da ponte.",
+                           mod: .init(type: "Chorus", params: [("Depth", "20"), ("Rate", "10"), ("Mix", "20")], why: L("chorus sutil")),
+                           delay: .init(type: "Echo", subdivision: 0.75, defaultMs: 420, feedback: 30, mix: 16, why: L("eco no contratempo")),
+                           reverbType: "Spring", reverbDecay: 10, reverbMix: 16, reverbWhy: L("mola curta"),
+                           description: L("Limpo, sem graves e com ataque curto para o contratempo, com um eco de fundo."),
+                           tips: L("Acordes curtos no contratempo, abafados logo depois; captador do meio ou da ponte."),
                            body: "#1E7B3A", ink: "#FFE45C", accent: "#E63228",
                            finishes: ["gloss", "worn"], fonts: ["rounded", "marker"], decorations: ["stripes", "circles"],
                            words: ["Roots", "Island", "Sun", "Irie", "Dub"])
         case .acoustic:
-            return Profile(driveType: "Aco.Sim", gain: 0, tone: 15, driveLevel: 72, driveWhy: "simulador de violão", gainLabel: "BODY",
-                           comp: .init(type: "COMP", params: [("Sense", "4"), ("ATTCK", "Slow"), ("Level", "70")], why: "compressão leve como num violão gravado"),
+            return Profile(driveType: "Aco.Sim", gain: 0, tone: 15, driveLevel: 72, driveWhy: L("simulador de violão"), gainLabel: "BODY",
+                           comp: .init(type: "COMP", params: [("Sense", "4"), ("ATTCK", "Slow"), ("Level", "70")], why: L("compressão leve como num violão gravado")),
                            eq: [-2, 1, 0, 1, 2, 1], cab: "COMBO",
-                           delay: nil, reverbType: "Room", reverbDecay: 12, reverbMix: 20, reverbWhy: "sala de gravação",
-                           description: "Som de violão simulado, com compressão leve e sala.",
-                           tips: "Use o captador do braço ou do meio e toque com dedos ou palheta leve; acordes cheios.",
+                           delay: nil, reverbType: "Room", reverbDecay: 12, reverbMix: 20, reverbWhy: L("sala de gravação"),
+                           description: L("Som de violão simulado, com compressão leve e sala."),
+                           tips: L("Use o captador do braço ou do meio e toque com dedos ou palheta leve; acordes cheios."),
                            body: "#D9B98A", ink: "#3B2414", accent: "#2E8B57",
                            finishes: ["gloss", "matte"], fonts: ["script", "didot"], decorations: ["circles", "notes"],
                            words: ["Viola", "Sereno", "Brisa", "Luar", "Raiz"])
@@ -473,7 +473,9 @@ public enum LocalToneDesigner {
             subtitle: band.isEmpty ? genre.label : "\(band) · \(genre.label)",
             bodyColor: body.hex, inkColor: ink.hex, accentColor: accent.hex,
             finish: pick(p.finishes, 1), font: pick(p.fonts, 2), decoration: pick(p.decorations, 3),
-            rationale: (usedPalette ? "Cores tiradas da capa do clipe" : "Cores típicas de \(genre.label)") + "; fonte, acabamento e grafismo no clima de \(genre.label).")
+            rationale: usedPalette
+                ? L("Cores tiradas da capa do clipe; fonte, acabamento e grafismo no clima de %@.", genre.label)
+                : L("Cores típicas de %@; fonte, acabamento e grafismo no clima de %@.", genre.label, genre.label))
     }
 
     static func pedalName(song: String, words: [String], seed: UInt64) -> String {
@@ -535,10 +537,10 @@ public enum LocalToneDesigner {
     static func signed(_ v: Int) -> String { v > 0 ? "+\(v)" : String(v) }
     static func subdivisionName(_ s: Double) -> String {
         switch s {
-        case 0.75: "colcheia pontuada"
-        case 0.5: "colcheia"
-        case 1: "semínima"
-        default: "\(s) tempo"
+        case 0.75: L("colcheia pontuada")
+        case 0.5: L("colcheia")
+        case 1: L("semínima")
+        default: L("%@ tempo", String(s))
         }
     }
 

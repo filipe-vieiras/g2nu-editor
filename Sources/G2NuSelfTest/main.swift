@@ -1,6 +1,9 @@
 import Foundation
 @testable import G2NuKit
 
+// Os testes comparam textos em português; fixa o idioma antes de qualquer L().
+setenv("G2NU_LANG", "pt-BR", 1)
+
 /// Dados reais capturados de uma G2Nu (firmware 1.10).
 struct PatchTests {
     static func hex(_ s: String) -> [UInt8] { s.split(separator: " ").map { UInt8($0, radix: 16)! } }
@@ -260,6 +263,47 @@ func check(_ ok: @autoclosure () -> Bool, _ msg: @autoclosure () -> String = "",
     if !ok() { failures += 1; print("FALHOU \(file):\(line) \(msg())") }
 }
 
+/// Confere as traduções: todo L("…") do código tem inglês, sem interpolação na
+/// chave, e os especificadores (%@, %ld, %.0f…) batem em quantidade, tipo e ordem.
+func localizationCoverage() {
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    let files = (FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?.allObjects as? [URL] ?? [])
+        .filter { $0.pathExtension == "swift" && !$0.path.contains("/Localization/") && !$0.path.contains("/G2NuSelfTest/") }
+    let call = try! NSRegularExpression(pattern: #"\bL\("((?:[^"\\]|\\.)*)""#)
+    func unescape(_ s: String) -> String {
+        var out = "", it = s.makeIterator()
+        while let c = it.next() {
+            guard c == "\\", let n = it.next() else { out.append(c); continue }
+            switch n { case "n": out.append("\n"); case "t": out.append("\t"); default: out.append(n) }
+        }
+        return out
+    }
+    var keys: [String: String] = [:]
+    for f in files {
+        guard let text = try? String(contentsOf: f, encoding: .utf8) else { continue }
+        for m in call.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
+            let raw = String(text[Range(m.range(at: 1), in: text)!])
+            check(!raw.contains("\\("), "interpolação dentro de L(): \(f.lastPathComponent): \(raw.prefix(60))")
+            keys[unescape(raw)] = f.lastPathComponent
+        }
+    }
+    check(keys.count > 300, "achou \(keys.count) chaves")
+    var missing: [String] = []
+    for (k, file) in keys.sorted(by: { $0.key < $1.key }) where EnglishStrings.all[k] == nil {
+        missing.append("\(file): \(k.prefix(70))")
+    }
+    check(missing.isEmpty, "sem tradução (\(missing.count)):\n  " + missing.prefix(40).joined(separator: "\n  "))
+    let spec = try! NSRegularExpression(pattern: #"%(\d+\$)?[-+ #0]*\d*(\.\d+)?(lld|ld|d|@|f|%)"#)
+    func specs(_ s: String) -> [String] {
+        spec.matches(in: s, range: NSRange(s.startIndex..., in: s)).map { String(s[Range($0.range(at: 3), in: s)!]) }.filter { $0 != "%" }
+    }
+    var bad: [String] = []
+    for (pt, en) in EnglishStrings.all where specs(pt) != specs(en) { bad.append("\(pt.prefix(50)) → \(specs(pt)) × \(specs(en))") }
+    check(bad.isEmpty, "especificadores diferentes:\n  " + bad.joined(separator: "\n  "))
+    let empty = EnglishStrings.all.filter { $0.value.trimmingCharacters(in: .whitespaces).isEmpty }
+    check(empty.isEmpty, "traduções vazias: \(empty.keys.prefix(5))")
+}
+
 let t = PatchTests()
 let all: [(String, () throws -> Void)] = [
     ("layoutMatchesLegacyTable", t.layoutMatchesLegacyTable),
@@ -274,6 +318,7 @@ let all: [(String, () throws -> Void)] = [
     ("toneAnalyzer", t.toneAnalyzer),
     ("toneDesignToPatch", t.toneDesignToPatch),
     ("localToneDesigner", t.localToneDesigner),
+    ("localization", localizationCoverage),
 ]
 for (name, f) in all {
     do { try f() } catch { failures += 1; print("FALHOU \(name): \(error)") }

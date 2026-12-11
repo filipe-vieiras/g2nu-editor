@@ -22,7 +22,7 @@ struct SongPedal: Codable, Identifiable, Equatable {
         set { patchHex = newValue.bytes.map { String(format: "%02x", $0) }.joined() }
     }
 
-    var title: String { design.song.isEmpty ? (video?.title ?? "Música") : design.song }
+    var title: String { design.song.isEmpty ? (video?.title ?? L("Música")) : design.song }
 }
 
 extension PatchFile.Entry {
@@ -113,7 +113,7 @@ struct SongPedalView: View {
                     .padding(.horizontal, 12)
                     Spacer(minLength: 4)
                     Footswitch { onFootswitch?() }
-                        .help(isActive ? "Este timbre está carregado na pedaleira" : "Clique para carregar este timbre na pedaleira")
+                        .help(isActive ? L("Este timbre está carregado na pedaleira") : L("Clique para carregar este timbre na pedaleira"))
                         .padding(.bottom, 12)
                 }
             }
@@ -386,18 +386,18 @@ struct SongPedalCard: View {
             Button { showInfo.toggle() } label: { Image(systemName: "info.circle") }
                 .buttonStyle(.borderless)
                 .foregroundStyle(.secondary)
-                .help("Como este timbre foi montado")
+                .help(L("Como este timbre foi montado"))
                 .popover(isPresented: $showInfo, arrowEdge: .bottom) { SongPedalInfo(pedal: pedal) }
             Menu {
-                Button("Carregar na pedaleira") { load() }
+                Button(L("Carregar na pedaleira")) { load() }
                     .disabled(controller.editBuffer == nil)
-                Button("Gravar num patch da pedaleira…") { showStore = true }
+                Button(L("Gravar num patch da pedaleira…")) { showStore = true }
                     .disabled(!controller.canStore)
                 if let v = pedal.video {
-                    Button("Abrir o vídeo no YouTube") { NSWorkspace.shared.open(v.watchURL) }
+                    Button(L("Abrir o vídeo no YouTube")) { NSWorkspace.shared.open(v.watchURL) }
                 }
                 Divider()
-                Button("Excluir pedal…", role: .destructive) { confirmDelete = true }
+                Button(L("Excluir pedal…"), role: .destructive) { confirmDelete = true }
             } label: {
                 Image(systemName: "ellipsis.circle")
             }
@@ -414,11 +414,11 @@ struct SongPedalCard: View {
                 Button {
                     showStore = true
                 } label: {
-                    Label("Gravar…", systemImage: "square.and.arrow.down")
+                    Label(L("Gravar…"), systemImage: "square.and.arrow.down")
                 }
                 .controlSize(.small)
                 .disabled(!controller.canStore)
-                .help(controller.canStore ? "Grava este pedal num dos patches A0–J9 da pedaleira" : "Conecte a pedaleira e espere a lista de patches carregar")
+                .help(controller.canStore ? L("Grava este pedal num dos patches A0–J9 da pedaleira") : L("Conecte a pedaleira e espere a lista de patches carregar"))
             }
             .frame(minHeight: 22)
         } content: {
@@ -432,32 +432,32 @@ struct SongPedalCard: View {
             }, onFootswitch: load)
         }
         .sheet(isPresented: $showStore) { SongPedalStoreSheet(pedal: pedal, library: library) }
-        .confirmationDialog("Excluir o pedal \"\(pedal.design.style.pedalName)\"?", isPresented: $confirmDelete) {
-            Button("Excluir", role: .destructive) {
+        .confirmationDialog(L("Excluir o pedal \"%@\"?", pedal.design.style.pedalName), isPresented: $confirmDelete) {
+            Button(L("Excluir"), role: .destructive) {
                 if isActive { controller.activeSongPedalID = nil }
                 library.remove(pedal.id)
             }
         } message: {
-            Text("Ele sai da biblioteca do app. Patches já gravados na pedaleira não mudam.")
+            Text(L("Ele sai da biblioteca do app. Patches já gravados na pedaleira não mudam."))
         }
     }
 
     private var statusLine: String {
         if let slot = pedal.storedSlot {
             let same = controller.storedPatches[slot] == pedal.patch
-            return same ? "Gravado no patch \(PedalController.label(slot))" : "Gravado em \(PedalController.label(slot)) (com mudanças depois)"
+            return same ? L("Gravado no patch %@", PedalController.label(slot)) : L("Gravado em %@ (com mudanças depois)", PedalController.label(slot))
         }
-        return isActive ? "Tocando na pedaleira, ainda não gravado" : "Clique no footswitch para ouvir"
+        return isActive ? L("Tocando na pedaleira, ainda não gravado") : L("Clique no footswitch para ouvir")
     }
 
     private func load() {
         guard controller.editBuffer != nil else {
-            controller.report("Conecte a pedaleira para ouvir este timbre.")
+            controller.report(L("Conecte a pedaleira para ouvir este timbre."))
             return
         }
         controller.loadIntoEditBuffer(pedal.patch)
         controller.activeSongPedalID = pedal.id
-        controller.report("Timbre \"\(pedal.design.style.pedalName)\" carregado. Para guardar, use Gravar… no cartão do pedal.")
+        controller.report(L("Timbre \"%@\" carregado. Para guardar, use Gravar… no cartão do pedal.", pedal.design.style.pedalName))
     }
 }
 
@@ -475,22 +475,22 @@ struct SongPedalStoreSheet: View {
             HStack(spacing: 10) {
                 Image(systemName: "square.and.arrow.down").font(.title2).foregroundStyle(Color(hex: pedal.design.style.accentColor, fallback: .accentColor))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Gravar \"\(pedal.design.style.pedalName)\" na pedaleira").font(.title3.weight(.semibold))
+                    Text(L("Gravar \"%@\" na pedaleira", pedal.design.style.pedalName)).font(.title3.weight(.semibold))
                     Text("\(pedal.title) — \(pedal.band)").font(.caption).foregroundStyle(.secondary)
                 }
             }
-            Text("A G2Nu guarda 100 patches (A0 a J9), os mesmos da lista à esquerda. Escolha um para receber este timbre: o que estiver nele será substituído.")
+            Text(L("A G2Nu guarda 100 patches (A0 a J9), os mesmos da lista à esquerda. Escolha um para receber este timbre: o que estiver nele será substituído."))
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
 
             Form {
-                TextField("Nome do patch", text: $name)
+                TextField(L("Nome do patch"), text: $name)
                     .onChange(of: name) { _, new in
                         let clean = Patch.sanitizeName(new)
                         if clean != new { name = clean }
                     }
-                    .help("Até 8 caracteres, sem acentos. É o nome que aparece no visor da pedaleira.")
-                Picker("Gravar no patch", selection: $slot) {
+                    .help(L("Até 8 caracteres, sem acentos. É o nome que aparece no visor da pedaleira."))
+                Picker(L("Gravar no patch"), selection: $slot) {
                     ForEach(0..<G2NuProtocol.patchCount, id: \.self) { s in
                         Text("\(PedalController.label(s))  \(controller.patchNames[s] ?? "")").tag(s)
                     }
@@ -500,7 +500,7 @@ struct SongPedalStoreSheet: View {
             .frame(height: 120)
 
             Label {
-                Text("O patch \(PedalController.label(slot))\(controller.patchNames[slot].map { " (\"\($0)\")" } ?? "") será substituído. O app guarda uma cópia automática antes; para desfazer, use Arquivo › Restaurar patches de um backup….")
+                Text(L("O patch %@%@ será substituído. O app guarda uma cópia automática antes; para desfazer, use Arquivo › Restaurar patches de um backup….", PedalController.label(slot), controller.patchNames[slot].map { " (\"\($0)\")" } ?? ""))
                     .fixedSize(horizontal: false, vertical: true)
             } icon: {
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
@@ -509,9 +509,9 @@ struct SongPedalStoreSheet: View {
 
             HStack {
                 Spacer()
-                Button("Cancelar", role: .cancel) { dismiss() }
+                Button(L("Cancelar"), role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button("Gravar em \(PedalController.label(slot))") { save() }
+                Button(L("Gravar em %@", PedalController.label(slot))) { save() }
                     .keyboardShortcut(.defaultAction)
                     .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || !controller.canStore)
             }
@@ -545,16 +545,16 @@ struct SongPedalInfo: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text("\(pedal.title) — \(pedal.band)").font(.headline)
                 HStack {
-                    Text("Confiança: \(pedal.design.confidence)")
+                    Text(L("Confiança: %@", L(pedal.design.confidence)))
                     if let bpm = pedal.features?.bpm { Text(String(format: "· %.0f BPM", bpm)) }
                 }
                 .font(.caption).foregroundStyle(.secondary)
                 Text(pedal.design.summary)
                 if !pedal.design.playingTips.isEmpty {
-                    Text("Dicas").font(.subheadline.weight(.semibold))
+                    Text(L("Dicas")).font(.subheadline.weight(.semibold))
                     Text(pedal.design.playingTips)
                 }
-                Text("Cadeia").font(.subheadline.weight(.semibold))
+                Text(L("Cadeia")).font(.subheadline.weight(.semibold))
                 ForEach(Array(pedal.design.modules.filter(\.on).enumerated()), id: \.offset) { _, m in
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(m.module) · \(m.type)").font(.callout.weight(.semibold))
@@ -562,11 +562,11 @@ struct SongPedalInfo: View {
                         Text(m.why).font(.caption)
                     }
                 }
-                Text("Visual: \(pedal.design.style.rationale)").font(.caption).foregroundStyle(.secondary)
+                Text(L("Visual: %@", pedal.design.style.rationale)).font(.caption).foregroundStyle(.secondary)
                 if !pedal.warnings.isEmpty {
-                    Text("Ajustes automáticos: " + pedal.warnings.joined(separator: " ")).font(.caption2).foregroundStyle(.orange)
+                    Text(L("Ajustes automáticos: ") + pedal.warnings.joined(separator: " ")).font(.caption2).foregroundStyle(.orange)
                 }
-                Text("Timbre aproximado, montado pelo app a partir do estilo da banda e de medições do áudio.")
+                Text(L("Timbre aproximado, montado pelo app a partir do estilo da banda e de medições do áudio."))
                     .font(.caption2).foregroundStyle(.tertiary)
             }
             .padding(16)

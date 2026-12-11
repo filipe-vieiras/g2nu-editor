@@ -1,3 +1,4 @@
+import G2NuKit
 import SwiftUI
 
 /// Knob giratório: arraste para cima/baixo (ou role o trackpad) para mudar o valor.
@@ -75,7 +76,7 @@ struct KnobView: View {
             }
         }
         .accessibilityHint(hint)
-        .help((hint.isEmpty ? title : "\(title): \(hint)") + "\nArraste para cima/baixo para ajustar; clique duas vezes para o mínimo.")
+        .help((hint.isEmpty ? title : "\(title): \(hint)") + "\n" + L("Arraste para cima/baixo para ajustar; clique duas vezes para o mínimo."))
     }
 
     @ViewBuilder

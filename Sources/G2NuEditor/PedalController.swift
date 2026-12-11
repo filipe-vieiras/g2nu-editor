@@ -23,7 +23,7 @@ final class PedalController {
     private(set) var patchNames: [String?] = Array(repeating: nil, count: G2NuProtocol.patchCount)
     private(set) var storedPatches: [Int: Patch] = [:]
     private(set) var isLoadingList = false
-    private(set) var status: String = "Procurando a pedaleira…"
+    private(set) var status: String = L("Procurando a pedaleira…")
 
     /// Pedidos vindos dos menus (barra de menus do Mac), tratados pela janela principal.
     enum FileAction: Equatable { case openPatch, exportPatch, exportBackup }
@@ -71,7 +71,7 @@ final class PedalController {
         do {
             try midi.start()
         } catch {
-            status = "Falha ao iniciar CoreMIDI: \(error)"
+            status = L("Falha ao iniciar CoreMIDI: %@", "\(error)")
             return
         }
         connect()
@@ -82,21 +82,33 @@ final class PedalController {
 
     // MARK: - Conexão
 
+    /// Só para capturas de tela (`--render-window` com G2NU_DEMO_BACKUP): mostra
+    /// os patches de um backup como se a pedaleira estivesse ligada. Nada é enviado.
+    func loadDemo(_ file: PatchFile, slot: Int) {
+        let slots = file.slotPatches
+        storedPatches = slots
+        patchNames = (0..<G2NuProtocol.patchCount).map { slots[$0]?.name }
+        connection = .connected(name: "ZOOM G Series", firmware: "1.10")
+        currentSlot = slot
+        editBuffer = slots[slot]
+        status = L("Conectado")
+    }
+
     func connect() {
         guard midi.connect(), let name = midi.deviceName else {
             connection = .disconnected
             editBuffer = nil
             activeSongPedalID = nil
             currentSlot = nil
-            status = "Pedaleira não encontrada. Conecte a G2Nu/G2.1Nu via USB."
+            status = L("Pedaleira não encontrada. Conecte a G2Nu/G2.1Nu via USB.")
             return
         }
         connection = .connected(name: name, firmware: nil)
-        status = "Conectado"
+        status = L("Conectado")
         // Pode ser outra pedaleira, ou a mesma depois de um ALL INITIALIZE.
         storedPatches = [:]
         patchNames = Array(repeating: nil, count: G2NuProtocol.patchCount)
-        cancelRestore(reason: "a pedaleira foi reconectada")
+        cancelRestore(reason: L("a pedaleira foi reconectada"))
         midi.send(G2NuProtocol.identityRequest)
         midi.send(G2NuProtocol.enterEditMode)
         midi.send(G2NuProtocol.requestCurrentProgram)
@@ -149,11 +161,11 @@ final class PedalController {
     private func listCompleted() {
         do {
             if try backups.saveOriginalsIfMissing(storedPatches) {
-                status = "Os patches originais da pedaleira foram guardados (Arquivo › Mostrar backups no Finder)."
+                status = L("Os patches originais da pedaleira foram guardados (Arquivo › Mostrar backups no Finder).")
             }
             lastAutoBackup = try backups.saveSnapshot(storedPatches, note: "Ao conectar")
         } catch {
-            status = "Não foi possível guardar o backup automático: \(error.localizedDescription)"
+            status = L("Não foi possível guardar o backup automático: %@", error.localizedDescription)
         }
         listGeneration += 1
     }
@@ -166,7 +178,7 @@ final class PedalController {
             lastAutoBackup = try backups.saveSnapshot(storedPatches, note: note)
             return lastAutoBackup
         } catch {
-            status = "Não foi possível guardar o backup automático: \(error.localizedDescription)"
+            status = L("Não foi possível guardar o backup automático: %@", error.localizedDescription)
             return nil
         }
     }
@@ -178,10 +190,10 @@ final class PedalController {
         guard canExportBackup else { return false }
         do {
             try backups.saveFactory(storedPatches)
-            status = "Cópia dos patches de fábrica guardada."
+            status = L("Cópia dos patches de fábrica guardada.")
             return true
         } catch {
-            status = "Não foi possível guardar a cópia de fábrica: \(error.localizedDescription)"
+            status = L("Não foi possível guardar a cópia de fábrica: %@", error.localizedDescription)
             return false
         }
     }
@@ -196,7 +208,7 @@ final class PedalController {
         lastRestoreResult = nil
         restoreQueue = items.sorted { $0.slot < $1.slot }
         restoreProgress = RestoreProgress(total: items.count)
-        status = "Restaurando \(items.count) patch(es)…"
+        status = L("Restaurando %ld patch(es)…", items.count)
         restoreNext()
     }
 
@@ -236,9 +248,9 @@ final class PedalController {
         guard let prog = restoreProgress else { return }
         restoreProgress = nil
         if prog.failed.isEmpty {
-            lastRestoreResult = "\(prog.total) patch(es) restaurado(s) e conferido(s)."
+            lastRestoreResult = L("%ld patch(es) restaurado(s) e conferido(s).", prog.total)
         } else {
-            lastRestoreResult = "\(prog.total - prog.failed.count) de \(prog.total) restaurados. Não conferiram: " + prog.failed.map(Self.label).joined(separator: ", ") + ". Tente de novo."
+            lastRestoreResult = L("%ld de %ld restaurados. Não conferiram: %@. Tente de novo.", prog.total - prog.failed.count, prog.total, prog.failed.map(Self.label).joined(separator: ", "))
         }
         status = lastRestoreResult ?? ""
         autoBackup(note: "Depois de restaurar")
@@ -251,7 +263,7 @@ final class PedalController {
         restoreTimeout?.cancel()
         restoreQueue = []
         restoreProgress = nil
-        lastRestoreResult = "Restauração interrompida (\(reason)) depois de \(prog.done) de \(prog.total) patches."
+        lastRestoreResult = L("Restauração interrompida (%@) depois de %ld de %ld patches.", reason, prog.done, prog.total)
     }
 
     // MARK: - Ações do usuário
@@ -318,7 +330,7 @@ final class PedalController {
         autoBackup(note: "Antes de gravar \(Self.label(slot))")
         midi.send(G2NuProtocol.writePatch(p, toSlot: slot))
         pendingStoreVerification = (slot, p)
-        status = "Gravando no patch \(Self.label(slot))…"
+        status = L("Gravando no patch %@…", Self.label(slot))
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
             MainActor.assumeIsolated { self?.midi.send(G2NuProtocol.requestPatch(slot)) }
         }
@@ -326,7 +338,7 @@ final class PedalController {
             MainActor.assumeIsolated {
                 guard let self, let v = self.pendingStoreVerification, v.slot == slot else { return }
                 self.pendingStoreVerification = nil
-                self.status = "Não foi possível confirmar a gravação no patch \(Self.label(slot))."
+                self.status = L("Não foi possível confirmar a gravação no patch %@.", Self.label(slot))
             }
         }
     }
@@ -349,7 +361,7 @@ final class PedalController {
     /// Carrega um patch (ex.: de arquivo) no buffer de edição, sem gravar.
     func loadIntoEditBuffer(_ patch: Patch) {
         sendWholeEditBuffer(patch)
-        status = "Patch \"\(patch.name)\" carregado no buffer de edição (ainda não gravado)."
+        status = L("Patch \"%@\" carregado no buffer de edição (ainda não gravado).", patch.name)
     }
 
     // MARK: - Arquivos
@@ -382,7 +394,7 @@ final class PedalController {
             }
             if let v = pendingStoreVerification, v.slot == slot {
                 pendingStoreVerification = nil
-                status = p == v.expected ? "Patch \(Self.label(slot)) gravado e conferido." : "Atenção: o patch \(Self.label(slot)) lido não confere com o enviado."
+                status = p == v.expected ? L("Patch %@ gravado e conferido.", Self.label(slot)) : L("Atenção: o patch %@ lido não confere com o enviado.", Self.label(slot))
             }
         case .parameterChange(let module, let prm, let value):
             // A pedaleira avisa quando um knob é girado no próprio aparelho.

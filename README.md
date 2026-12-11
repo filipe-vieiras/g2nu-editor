@@ -1,62 +1,69 @@
 # G2Nu Editor
 
-Editor nativo para macOS (SwiftUI + CoreMIDI) da pedaleira **Zoom G2Nu / G2.1Nu**,
-substituindo o Edit&Share 5.1 (app i386 de 2016, que não roda mais no macOS atual).
+**English** · [Português (Brasil)](README.pt-BR.md)
 
-A pedaleira é *class compliant*: basta o cabo USB, sem driver.
+A native macOS editor (SwiftUI + CoreMIDI) for the **Zoom G2Nu / G2.1Nu** guitar multi-effects pedal,
+replacing Edit&Share 5.1 (a 32-bit app from 2016 that no longer runs on current macOS).
 
-> **Projeto independente e não oficial.** Não tem afiliação, apoio ou aprovação da Zoom Corporation.
-> Zoom, G2Nu e G2.1Nu são marcas da Zoom Corporation; os nomes de pedaleira e de modelos de efeito aparecem
-> só para indicar compatibilidade. O protocolo foi obtido por engenharia reversa para interoperabilidade.
-> O app grava na memória da pedaleira: use por sua conta e risco (ele faz backup automático antes de gravar).
+The pedal is *class compliant*: just plug in the USB cable, no driver needed.
 
-## O que faz
+> **Independent, unofficial project.** It is not affiliated with, endorsed or approved by Zoom Corporation.
+> Zoom, G2Nu and G2.1Nu are trademarks of Zoom Corporation; pedal and effect model names appear only to
+> indicate compatibility. The protocol was reverse-engineered for interoperability.
+> The app writes to the pedal's memory: use it at your own risk (it backs up automatically before every write).
 
-- Detecta a pedaleira (inclusive ao reconectar o cabo) e mostra firmware e patch atual.
-- Lista os 100 patches de usuário (A0–J9) com nome e busca; clicar troca o patch na pedaleira.
-- Edita em tempo real: liga/desliga de cada módulo, tipo de efeito e todos os knobs
-  (COMP, EFX, ZNR, DRIVE, EQ, CAB, MOD, DELAY, REV), nível do patch, nome e pedal de expressão.
-- Sincroniza nos dois sentidos: girar um knob na própria pedaleira atualiza a tela.
-- **Gravar…** salva o patch num slot (com confirmação); **Reverter** descarta as alterações.
-- Menu **Arquivo**: Abrir patch… (⌘O), Exportar patch atual… (⌘E) e Exportar backup dos 100 patches… (⇧⌘E), em JSON.
-- **Backups automáticos** em `~/Library/Application Support/G2Nu Editor/Backups`: `originais.json`
-  (primeira leitura da pedaleira, nunca substituído), `automaticos/` (a cada conexão e antes/depois de cada
-  gravação ou restauração, só quando algo mudou; guarda as 60 mais recentes) e `fabrica.json`.
-- **Restaurar patches de um backup…**: compara o backup com a pedaleira, marca os diferentes e regrava os escolhidos,
-  conferindo cada um.
-- **Voltar ao padrão de fábrica…**: assistente que guarda os patches, guia o ALL INITIALIZE da pedaleira, captura
-  os patches de fábrica em `fabrica.json` e depois permite voltar patches avulsos ao padrão sem apagar os outros.
-- **Ajuda** (⌘?) escrita a partir do manual da pedaleira (o manual oficial está no site da Zoom): primeiros passos, conceitos,
-  edição, gravação, pedal de expressão, todos os efeitos, recursos que ficam só na pedaleira e solução de problemas.
-- Para quem está começando: tela de boas-vindas no primeiro uso (Ajuda › Primeiros passos), faixa de dicas
-  no editor (Ajuda › Mostrar dicas), descrição de cada efeito nos cartões, botão ⓘ com a explicação de cada knob
-  e dica ao passar o mouse.
+![G2Nu Editor main window, with the patch list and the effect chain drawn as stompboxes](docs/images/editor-en.png)
 
-- **Pedal da Música** (⇧⌘M): cole o link de um clipe do YouTube e o nome da banda. O clipe toca no player oficial
-  dentro do app, que escuta 45 s pelo áudio do Mac (Core Audio process tap, macOS 14.2+) e mede BPM, brilho,
-  equilíbrio do EQ, saturação, ambiência e largura estéreo. O `LocalToneDesigner` junta isso ao estilo da banda
-  (tabela embutida com centenas de artistas → 16 estilos, cada um com timbre-base) e monta o patch dos 9 módulos.
-  Ele também cria um pedal com cores da capa do clipe e fonte, acabamento e grafismos do estilo, sem logotipos.
-  Tudo roda localmente, sem API e sem custo. Os pedais ficam na área **Pedais de músicas**, abaixo da cadeia de
-  efeitos, com 3 knobs próprios; o footswitch carrega o timbre na pedaleira (sem gravar) e **Gravar…** no cartão escolhe
-  o nome e o patch A0–J9 que vai recebê-lo (com backup automático antes).
+## Features
 
-Nada é gravado na memória da pedaleira sem você clicar em **Gravar…**.
+- Detects the pedal (including when the cable is reconnected) and shows the firmware and current patch.
+- Lists the 100 user patches (A0–J9) with names and search; clicking one switches the patch on the pedal.
+- Real-time editing: on/off for each module, effect type and every knob
+  (COMP, EFX, ZNR, DRIVE, EQ, CAB, MOD, DELAY, REV), patch level, name and expression pedal.
+- Two-way sync: turning a knob on the pedal itself updates the screen.
+- **Store…** saves the patch to a slot (with confirmation); **Revert** discards your changes.
+- **File** menu: Open Patch… (⌘O), Export Current Patch… (⌘E) and Export Backup of All 100 Patches… (⇧⌘E), as JSON.
+- **Automatic backups** in `~/Library/Application Support/G2Nu Editor/Backups`: `originais.json`
+  (the first read of your pedal, never overwritten), `automaticos/` (on every connection and before/after each
+  store or restore, only when something changed; keeps the 60 most recent) and `fabrica.json` (factory patches).
+- **Restore Patches from Backup…**: compares a backup with the pedal, marks the patches that differ and writes back
+  the ones you choose, verifying each one.
+- **Restore Factory Settings…**: a wizard that backs up your patches, guides you through the pedal's ALL INITIALIZE,
+  captures the factory patches in `fabrica.json` and then lets you restore individual patches without erasing the others.
+- **Help** (⌘?) written from the pedal's manual (the official manual is on Zoom's website): getting started, concepts,
+  editing, storing, expression pedal, every effect, features that live only on the pedal, and troubleshooting.
+- For beginners: a welcome screen on first launch (Help › Getting Started), a tips banner in the editor
+  (Help › Show Tips), a description of each effect on its card, an ⓘ button explaining each knob, and hover tooltips.
+- **Song Pedal** (⇧⌘M): paste a YouTube video link and the band name. The video plays in the official YouTube
+  player inside the app, which listens for 45 s through the Mac's audio (Core Audio process tap, macOS 14.2+) and
+  measures tempo (BPM), brightness, EQ balance, saturation, ambience and stereo width. `LocalToneDesigner` combines
+  that with the band's style (a built-in table of hundreds of artists → 16 styles, each with a base tone) and builds a
+  patch for all 9 modules. It also draws a pedal using colors from the video thumbnail and a font, finish and artwork
+  that match the style — no logos. Everything runs locally: no API, no cost. Pedals live in the **Song Pedals** area
+  below the effect chain, each with 3 knobs of its own; the footswitch loads the tone on the pedal (without storing it)
+  and **Store…** on the card picks the name and the A0–J9 patch that will receive it (with an automatic backup first).
 
-## Baixar e instalar
+![Song Pedals area, with pedals generated from music videos](docs/images/song-pedals-en.png)
 
-1. Baixe `G2Nu-Editor.zip` na página [Releases](https://github.com/filipe-vieiras/g2nu-editor/releases/latest) e abra o arquivo.
-2. Arraste **G2Nu Editor** para a pasta **Aplicativos**.
-3. Na primeira vez, o macOS avisa que o desenvolvedor não foi verificado, porque o app não é assinado com
-   uma conta paga da Apple. Clique em **Concluído**, abra **Ajustes do Sistema › Privacidade e Segurança**,
-   role até o aviso sobre o G2Nu Editor e clique em **Abrir Mesmo Assim**.
-4. Ligue a pedaleira no USB e abra o app.
+- **English and Portuguese (Brazil)**: the app follows your macOS language; to switch, use
+  **G2Nu Editor › Settings…** (⌘,).
 
-Requer macOS 14 ou mais novo (a escuta do Pedal da Música, macOS 14.2+), num Mac com Apple Silicon.
+Nothing is written to the pedal's memory until you click **Store…**.
 
-## Compilar a partir do código
+## Download and install
 
-Só precisa das Command Line Tools (não precisa do Xcode):
+1. Download `G2Nu-Editor.zip` from the [Releases](https://github.com/filipe-vieiras/g2nu-editor/releases/latest) page and open it.
+2. Drag **G2Nu Editor** to your **Applications** folder.
+3. The first time, macOS warns that the developer cannot be verified, because the app is not signed with a paid
+   Apple developer account. Click **Done**, open **System Settings › Privacy & Security**, scroll to the message
+   about G2Nu Editor and click **Open Anyway**.
+4. Connect the pedal over USB and open the app.
+
+Requires macOS 14 or later (Song Pedal listening needs macOS 14.2+) on an Apple Silicon Mac.
+
+## Build from source
+
+Only the Command Line Tools are needed (no Xcode):
 
 ```bash
 ./Tools/build_app.sh
@@ -66,70 +73,76 @@ Só precisa das Command Line Tools (não precisa do Xcode):
 open "build/G2Nu Editor.app"
 ```
 
-Autoteste do protocolo, com dumps reais capturados da pedaleira:
+Protocol self-test, using real dumps captured from the pedal:
 
 ```bash
 swift run G2NuSelfTest
 ```
 
-## Estrutura
+## Project layout
 
-| Caminho | Conteúdo |
+| Path | Contents |
 |---|---|
-| `Sources/G2NuKit/Protocol.swift` | Mensagens SysEx e parser |
-| `Sources/G2NuKit/Patch.swift` | Layout de bits do patch, codificação 7-bit, CRC |
-| `Sources/G2NuKit/MIDIConnection.swift` | CoreMIDI: conexão, envio, remontagem de SysEx |
-| `Sources/G2NuKit/PatchFile.swift` | Formato JSON dos backups e comparação com a pedaleira |
-| `Sources/G2NuKit/Catalog.generated.swift` | 83 tipos de efeito e parâmetros (gerado) |
-| `Sources/G2NuKit/ToneAnalyzer.swift` | Análise de áudio (BPM, centroide, planicidade, bandas, decaimento, estéreo) |
-| `Sources/G2NuKit/LocalToneDesigner.swift` | Estilos, tabela de bandas e regras que montam o timbre e o visual |
-| `Sources/G2NuKit/ToneDesign.swift` | Formato do timbre/pedal e conversão em patch |
-| `Sources/G2NuEditor/` | App SwiftUI (`YouTube`, `SystemAudioTap`, `SongPedal*`: Pedal da Música; `HelpView`, `Onboarding` e `EffectInfo`: textos de ajuda; `BackupStore` e `RestoreViews`: backups e restauração) |
-| `Resources/` | Ícone do app (`AppIcon-1024.png` → `Tools/make_icns.sh` → `AppIcon.icns`). Feito a partir de uma foto da pedaleira, sem logotipos |
-| `Tools/gen_catalog.py` | Gera o catálogo a partir dos `.zrc` do Edit&Share (que você precisa ter instalado; não acompanha este repositório) |
+| `Sources/G2NuKit/Protocol.swift` | SysEx messages and parser |
+| `Sources/G2NuKit/Patch.swift` | Patch bit layout, 7-bit packing, CRC |
+| `Sources/G2NuKit/MIDIConnection.swift` | CoreMIDI: connection, sending, SysEx reassembly |
+| `Sources/G2NuKit/PatchFile.swift` | JSON backup format and comparison with the pedal |
+| `Sources/G2NuKit/Catalog.generated.swift` | 83 effect types and their parameters (generated) |
+| `Sources/G2NuKit/ToneAnalyzer.swift` | Audio analysis (BPM, spectral centroid, flatness, bands, decay, stereo) |
+| `Sources/G2NuKit/LocalToneDesigner.swift` | Styles, band table and the rules that build the tone and the artwork |
+| `Sources/G2NuKit/ToneDesign.swift` | Tone/pedal format and conversion to a patch |
+| `Sources/G2NuKit/Localization/` | Languages: `L("Portuguese text")` and the English tables (`en+*.swift`) |
+| `Sources/G2NuEditor/` | SwiftUI app (`YouTube`, `SystemAudioTap`, `SongPedal*`: Song Pedal; `HelpView`, `Onboarding` and `EffectInfo`: help texts; `BackupStore` and `RestoreViews`: backups and restore) |
+| `Resources/` | App icon (`AppIcon-1024.png` → `Tools/make_icns.sh` → `AppIcon.icns`), made from a photo of the pedal, without logos; `Localization/` with the translated Info.plist texts |
+| `Tools/gen_catalog.py` | Generates the catalog from Edit&Share's `.zrc` files (you need it installed; it is not part of this repository) |
 
-## Protocolo (engenharia reversa)
+## Protocol (reverse-engineered)
 
-Levantado testando a pedaleira (firmware 1.10) e lendo os símbolos do binário do
-Edit&Share. Cabeçalho: `F0 52 00 4C … F7` (Zoom = `52`, modelo G2Nu = `4C`).
+Worked out by testing the pedal (firmware 1.10) and reading symbols from the Edit&Share binary.
+Header: `F0 52 00 4C … F7` (Zoom = `52`, G2Nu model = `4C`).
 
-| Envia | Resposta | Função |
+| Send | Reply | Purpose |
 |---|---|---|
-| `50` / `51` | — | entra/sai do modo de edição (no modo, a pedaleira reporta mudanças) |
-| `33` | `B0 00 01`, `B0 20 00`, `C0 nn` | patch atual |
-| `29` | `28` + 47 bytes | lê o buffer de edição |
-| `28` + 47 bytes | — | escreve o buffer de edição |
-| `31 mm pp vl vh` | idem (vindo da pedaleira) | altera parâmetro `pp` do módulo `mm`, valor de 14 bits |
-| `09 00 00 nn` | `08 00 00 nn 29 00` + 47 bytes + 5 de CRC | lê o patch `nn` sem trocar o atual |
+| `50` / `51` | — | enter/leave edit mode (in edit mode the pedal reports changes) |
+| `33` | `B0 00 01`, `B0 20 00`, `C0 nn` | current patch |
+| `29` | `28` + 47 bytes | read the edit buffer |
+| `28` + 47 bytes | — | write the edit buffer |
+| `31 mm pp vl vh` | same (sent by the pedal) | change parameter `pp` of module `mm`, 14-bit value |
+| `09 00 00 nn` | `08 00 00 nn 29 00` + 47 bytes + 5 CRC bytes | read patch `nn` without switching to it |
 | `07` | `06 64 00 29 00` | 100 patches × 41 bytes |
-| `08 00 00 nn 29 00` + 47 bytes + 5 de CRC | `00 00` | grava o patch no slot `nn` (testado no aparelho) |
+| `08 00 00 nn 29 00` + 47 bytes + 5 CRC bytes | `00 00` | store the patch in slot `nn` (tested on the device) |
 
-- **Empacotamento 7-bit**: a cada 7 bytes, um prefixo com os bits altos; o bit `6-j` vai para o byte `j`.
-- **CRC**: `~crc32(41 bytes)`, em 5 grupos de 7 bits, LSB primeiro.
-- **Patch (41 bytes)**: campos em sequência, LSB primeiro, na ordem `[módulo][param]`,
-  com as larguras da tabela `bit_tbl_G2` (veja `PatchLayout`). O nome ocupa os bytes 32–39.
-- **Módulos** (endereço `mm` do `0x31`): 1 COMP, 2 EFX, 3 ZNR, 4 DRIVE, 5 EQ, 6 CAB, 7 MOD,
-  8 DELAY, 9 REV. Param 0 = liga/desliga, 1 = tipo, 2+ = knobs. Nível do patch = `0A 02`.
-  Trocar o tipo faz a pedaleira resetar os knobs daquele módulo.
-- O pedal de expressão (bits 213–241) não tem endereço `0x31` conhecido; o app o edita
-  reescrevendo o buffer de edição inteiro (`0x28`).
-- Os endereços `00 xx` e `0A 07` (tempo) não fazem parte do patch: provavelmente são
-  configurações globais/ritmo.
+- **7-bit packing**: every 7 bytes get a prefix byte with their high bits; bit `6-j` goes to byte `j`.
+- **CRC**: `~crc32(41 bytes)`, in 5 groups of 7 bits, LSB first.
+- **Patch (41 bytes)**: fields in sequence, LSB first, in `[module][param]` order, with the widths from the
+  `bit_tbl_G2` table (see `PatchLayout`). The name takes bytes 32–39.
+- **Modules** (address `mm` of `0x31`): 1 COMP, 2 EFX, 3 ZNR, 4 DRIVE, 5 EQ, 6 CAB, 7 MOD,
+  8 DELAY, 9 REV. Param 0 = on/off, 1 = type, 2+ = knobs. Patch level = `0A 02`.
+  Changing the type makes the pedal reset that module's knobs.
+- The expression pedal (bits 213–241) has no known `0x31` address; the app edits it by rewriting
+  the whole edit buffer (`0x28`).
+- Addresses `00 xx` and `0A 07` (tempo) are not part of the patch: they are probably global/rhythm settings.
 
-## Limitações conhecidas
+## Known limitations
 
-- Os bancos de preset (00–99) não podem ser lidos pelo USB: `09 00 bb nn` com `bb ≠ 0` ou `nn ≥ 100` responde
-  `F0 52 00 4C 00 0A F7` (erro), e `B0 00 xx` não muda de banco. Por isso a volta ao padrão de fábrica usa o
-  ALL INITIALIZE da própria pedaleira.
+- The preset banks (00–99) cannot be read over USB: `09 00 bb nn` with `bb ≠ 0` or `nn ≥ 100` replies
+  `F0 52 00 4C 00 0A F7` (error), and `B0 00 xx` does not change banks. That is why restoring factory settings
+  uses the pedal's own ALL INITIALIZE.
+- The `32 01 00 00 nn …` command (Edit&Share's store for other models) is ignored by the G2Nu;
+  storing uses the `08` message. The app reads the slot back after storing and warns if it does not match.
+- Tempo-synced Time/Rate values are shown as "♩ sync n" (the order of the note values has not been mapped).
+- Expression pedal ranges for targets other than VOLUME use the parameter's raw units.
+- Without Xcode, the tests run as an executable (`G2NuSelfTest`) and `@State` is replaced by `@LocalState`
+  (the macOS 27 SDK requires the SwiftUI macro plugin, which ships only with Xcode).
 
-- O comando `32 01 00 00 nn …` (store do Edit&Share para outros modelos) é ignorado pela G2Nu;
-  a gravação usa a mensagem `08`. O app relê o slot após gravar e avisa se não conferir.
-- Valores de Time/Rate sincronizados ao tempo aparecem como "♩ sinc n" (a ordem das figuras musicais não foi mapeada).
-- Faixas do pedal de expressão para alvos diferentes de VOLUME usam a unidade crua do parâmetro.
-- Sem Xcode, os testes rodam como executável (`G2NuSelfTest`) e `@State` é substituído
-  por `@LocalState` (o SDK do macOS 27 exige o plugin de macros do SwiftUI, que só vem com o Xcode).
+## Translations
 
-## Licença
+The source text is Brazilian Portuguese. UI strings go through `L("…")` and the English text lives in
+`Sources/G2NuKit/Localization/en+*.swift` (the key is the Portuguese text). `G2NuSelfTest` checks that every
+`L("…")` has a translation and that the `%@`/`%ld` placeholders match. To try English without changing your
+system language: `G2NU_LANG=en "build/G2Nu Editor.app/Contents/MacOS/G2NuEditor"`.
 
-Código sob a [licença MIT](LICENSE). O manual, o software Edit&Share e as marcas Zoom, G2Nu e G2.1Nu pertencem à
-Zoom Corporation e não fazem parte deste repositório.
+## License
+
+Code under the [MIT license](LICENSE). The manual, the Edit&Share software and the Zoom, G2Nu and G2.1Nu trademarks
+belong to Zoom Corporation and are not part of this repository.

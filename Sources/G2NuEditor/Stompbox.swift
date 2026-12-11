@@ -75,7 +75,7 @@ struct StompboxView: View {
                 Footswitch(enabled: module.hasOnOff) {
                     controller.setOn(!isOn, module: module.index)
                 }
-                .help(isOn ? "Clique para desligar \(module.displayName) (como pisar no pedal)" : "Clique para ligar \(module.displayName) (como pisar no pedal)")
+                .help(isOn ? L("Clique para desligar %@ (como pisar no pedal)", module.displayName) : L("Clique para ligar %@ (como pisar no pedal)", module.displayName))
                 .padding(.bottom, 12)
             }
             .frame(width: Self.size.width, height: Self.size.height)
@@ -111,7 +111,7 @@ struct StompboxView: View {
                 }
             }
         } else {
-            Text("SEM AJUSTES").font(.system(size: 9, weight: .heavy)).foregroundStyle(ink.opacity(0.6))
+            Text(L("SEM AJUSTES")).font(.system(size: 9, weight: .heavy)).foregroundStyle(ink.opacity(0.6))
                 .frame(maxHeight: .infinity)
         }
     }
@@ -165,7 +165,7 @@ struct LED: View {
                 .frame(width: 9, height: 9)
                 .shadow(color: isOn ? Color.red.opacity(0.9) : .clear, radius: 5)
         }
-        .accessibilityLabel(isOn ? "Ligado" : "Desligado")
+        .accessibilityLabel(isOn ? L("Ligado") : L("Desligado"))
     }
 }
 
@@ -268,7 +268,7 @@ struct Footswitch: View {
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
-        .accessibilityLabel("Footswitch: liga e desliga o módulo")
+        .accessibilityLabel(L("Footswitch: liga e desliga o módulo"))
     }
 }
 
@@ -287,7 +287,7 @@ struct GraphicEQView: View {
                 VStack(spacing: 2) {
                     Text(Self.short(p.name)).font(.system(size: 7.5, weight: .heavy))
                     EQSlider(value: v, max: p.max) { onChange(p.prm, $0) }
-                        .help("\(p.name): \(p.display(v)) dB\nArraste para ajustar; clique duas vezes para 0 dB.")
+                        .help("\(p.name): \(p.display(v)) dB\n" + L("Arraste para ajustar; clique duas vezes para 0 dB."))
                     Text(p.display(v)).font(.system(size: 7.5, weight: .semibold, design: .monospaced))
                 }
                 .frame(width: 25)

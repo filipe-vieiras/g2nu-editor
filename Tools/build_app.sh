@@ -9,6 +9,8 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/G2NuEditor"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+# Idiomas: português do Brasil (texto-fonte) e inglês. Textos do Info.plist traduzidos por idioma.
+cp -R Resources/Localization/*.lproj "$APP/Contents/Resources/"
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -25,6 +27,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>NSAudioCaptureUsageDescription</key><string>Para escutar o clipe que está tocando no app e montar um timbre parecido na pedaleira. Nada é gravado.</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>CFBundleDevelopmentRegion</key><string>pt-BR</string>
+  <key>CFBundleLocalizations</key><array><string>pt-BR</string><string>en</string></array>
+  <key>CFBundleAllowMixedLocalizations</key><true/>
 </dict></plist>
 PLIST
 codesign --force --sign - "$APP"

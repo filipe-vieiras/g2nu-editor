@@ -46,7 +46,7 @@ final class SongPedalCreatorModel {
 
     func loadVideo() async {
         guard let id = YouTubeVideo.videoID(from: link) else {
-            phase = .failed("Não reconheci esse link. Cole o endereço de um vídeo do YouTube (youtube.com/watch?v=… ou youtu.be/…).")
+            phase = .failed(L("Não reconheci esse link. Cole o endereço de um vídeo do YouTube (youtube.com/watch?v=… ou youtu.be/…)."))
             return
         }
         phase = .loadingVideo
@@ -73,7 +73,7 @@ final class SongPedalCreatorModel {
     func startListening() {
         listenError = nil
         guard #available(macOS 14.2, *) else {
-            listenError = "A escuta precisa do macOS 14.2 ou mais novo. Use \"Criar sem escutar\"."
+            listenError = L("A escuta precisa do macOS 14.2 ou mais novo. Use \"Criar sem escutar\".")
             return
         }
         let t = SystemAudioTap()
@@ -128,7 +128,7 @@ final class SongPedalCreatorModel {
     func design(features: AudioFeatures?) async {
         let bandName = band.trimmingCharacters(in: .whitespaces)
         guard !bandName.isEmpty else {
-            phase = .failed("Informe o nome da banda ou artista.")
+            phase = .failed(L("Informe o nome da banda ou artista."))
             return
         }
         phase = .designing
@@ -172,7 +172,7 @@ struct SongPedalCreatorView: View {
                     } else {
                         VStack(spacing: 8) {
                             Image(systemName: "play.rectangle").font(.system(size: 40))
-                            Text("O clipe toca aqui, no player oficial do YouTube.").font(.callout)
+                            Text(L("O clipe toca aqui, no player oficial do YouTube.")).font(.callout)
                         }
                         .foregroundStyle(.white.opacity(0.5))
                     }
@@ -184,7 +184,7 @@ struct SongPedalCreatorView: View {
                         Text("· \(v.channel)").font(.callout).foregroundStyle(.secondary).lineLimit(1)
                         Spacer()
                         ForEach(model.palette.prefix(5), id: \.self) { hex in
-                            Circle().fill(Color(hex: hex)).frame(width: 12, height: 12).help("Cor da capa \(hex)")
+                            Circle().fill(Color(hex: hex)).frame(width: 12, height: 12).help(L("Cor da capa %@", hex))
                         }
                     }
                 }
@@ -211,18 +211,18 @@ struct SongPedalCreatorView: View {
 
     private var inputs: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Pedal da Música").font(.title2.weight(.bold))
-            Text("Cole o link de um clipe, diga a banda e deixe o app escutar. O próprio app monta um timbre aproximado para a G2Nu e desenha um pedal com a cara da banda — tudo no Mac, sem custo.")
+            Text(L("Pedal da Música")).font(.title2.weight(.bold))
+            Text(L("Cole o link de um clipe, diga a banda e deixe o app escutar. O próprio app monta um timbre aproximado para a G2Nu e desenha um pedal com a cara da banda — tudo no Mac, sem custo."))
                 .font(.callout).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
-                TextField("Link do YouTube", text: Binding(get: { model.link }, set: { model.link = $0 }))
+                TextField(L("Link do YouTube"), text: Binding(get: { model.link }, set: { model.link = $0 }))
                     .textFieldStyle(.roundedBorder)
                     .onSubmit { Task { await model.loadVideo() } }
-                Button("Carregar") { Task { await model.loadVideo() } }
+                Button(L("Carregar")) { Task { await model.loadVideo() } }
                     .disabled(model.link.isEmpty || model.isBusy)
             }
-            TextField("Banda ou artista", text: Binding(get: { model.band }, set: { model.band = $0 }))
+            TextField(L("Banda ou artista"), text: Binding(get: { model.band }, set: { model.band = $0 }))
                 .textFieldStyle(.roundedBorder)
         }
     }
@@ -241,15 +241,15 @@ struct SongPedalCreatorView: View {
                         Button {
                             model.startListening()
                         } label: {
-                            Label("Escutar e criar pedal", systemImage: "waveform")
+                            Label(L("Escutar e criar pedal"), systemImage: "waveform")
                         }
                         .buttonStyle(.borderedProminent)
                         .disabled(model.video == nil || model.band.isEmpty)
-                        Button("Criar sem escutar") { Task { await model.design(features: nil) } }
+                        Button(L("Criar sem escutar")) { Task { await model.design(features: nil) } }
                             .disabled(model.band.isEmpty)
-                            .help("Usa só o estilo da banda, sem medir o áudio")
+                            .help(L("Usa só o estilo da banda, sem medir o áudio"))
                     }
-                    Text("O app escuta \(Int(SongPedalCreatorModel.listenSeconds)) s do clipe pelo áudio do Mac (só enquanto ele toca; nada é gravado em disco). Na primeira vez o macOS pede permissão para captar o áudio do sistema. Feche outros sons durante a escuta.")
+                    Text(L("O app escuta %ld s do clipe pelo áudio do Mac (só enquanto ele toca; nada é gravado em disco). Na primeira vez o macOS pede permissão para captar o áudio do sistema. Feche outros sons durante a escuta.", Int(SongPedalCreatorModel.listenSeconds)))
                         .font(.caption).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     if let e = model.listenError {
@@ -269,19 +269,19 @@ struct SongPedalCreatorView: View {
                     }
                     LevelMeter(level: model.level)
                     HStack {
-                        Text(model.player.state.playing ? "Escutando…" : "Dê play no clipe para o app escutar.")
+                        Text(model.player.state.playing ? L("Escutando…") : L("Dê play no clipe para o app escutar."))
                             .font(.callout)
                         Spacer()
-                        Button("Cancelar") { model.cancelListening() }
-                        Button("Já basta") { Task { await model.finishListening() } }
+                        Button(L("Cancelar")) { model.cancelListening() }
+                        Button(L("Já basta")) { Task { await model.finishListening() } }
                             .disabled(model.captured < SongPedalCreatorModel.minimumSeconds)
-                            .help("Analisa o que já foi escutado (mínimo \(Int(SongPedalCreatorModel.minimumSeconds)) s)")
+                            .help(L("Analisa o que já foi escutado (mínimo %ld s)", Int(SongPedalCreatorModel.minimumSeconds)))
                     }
                 }
             case .designing:
                 HStack(spacing: 10) {
                     ProgressView().controlSize(.small)
-                    Text("Montando o timbre e o pedal…").font(.callout)
+                    Text(L("Montando o timbre e o pedal…")).font(.callout)
                 }
             }
         }
@@ -299,27 +299,27 @@ struct SongPedalCreatorView: View {
                     Button {
                         load(pedal)
                     } label: {
-                        Label("Ouvir na pedaleira", systemImage: "guitars")
+                        Label(L("Ouvir na pedaleira"), systemImage: "guitars")
                     }
                     .buttonStyle(.borderedProminent)
                     .disabled(controller.editBuffer == nil)
                     Button {
                         storePedal = pedal
                     } label: {
-                        Label("Gravar num patch…", systemImage: "square.and.arrow.down")
+                        Label(L("Gravar num patch…"), systemImage: "square.and.arrow.down")
                     }
                     .disabled(!controller.canStore)
-                    Text("O pedal também fica em \"Pedais de músicas\", na janela principal, onde dá para ajustar os knobs e gravar depois.")
+                    Text(L("O pedal também fica em \"Pedais de músicas\", na janela principal, onde dá para ajustar os knobs e gravar depois."))
                         .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
-                    Button("Criar outro") { model.reset() }
+                    Button(L("Criar outro")) { model.reset() }
                 }
             }
         } else {
             VStack(spacing: 12) {
                 Image(systemName: "guitars").font(.system(size: 44)).foregroundStyle(.tertiary)
-                Text("O pedal criado aparece aqui.").foregroundStyle(.secondary)
-                Text("O timbre é uma aproximação: a gravação passa por mixagem, e a G2Nu tem os efeitos dela. Use como ponto de partida e ajuste no ouvido.")
+                Text(L("O pedal criado aparece aqui.")).foregroundStyle(.secondary)
+                Text(L("O timbre é uma aproximação: a gravação passa por mixagem, e a G2Nu tem os efeitos dela. Use como ponto de partida e ajuste no ouvido."))
                     .font(.caption).foregroundStyle(.tertiary).multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -330,7 +330,7 @@ struct SongPedalCreatorView: View {
         guard controller.editBuffer != nil else { return }
         controller.loadIntoEditBuffer(pedal.patch)
         controller.activeSongPedalID = pedal.id
-        controller.report("Timbre \"\(pedal.design.style.pedalName)\" carregado. Ajuste à vontade e use Gravar… para salvar num patch.")
+        controller.report(L("Timbre \"%@\" carregado. Ajuste à vontade e use Gravar… para salvar num patch.", pedal.design.style.pedalName))
     }
 }
 
@@ -359,17 +359,17 @@ struct SongPedalsSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("Pedais de músicas").font(.title3.weight(.semibold))
+                Text(L("Pedais de músicas")).font(.title3.weight(.semibold))
                 Spacer()
                 Button {
                     openWindow(id: "song-pedal")
                 } label: {
-                    Label("Criar pedal de uma música…", systemImage: "music.note.list")
+                    Label(L("Criar pedal de uma música…"), systemImage: "music.note.list")
                 }
-                .help("Escuta um clipe do YouTube e cria um timbre e um pedal com a cara da banda")
+                .help(L("Escuta um clipe do YouTube e cria um timbre e um pedal com a cara da banda"))
             }
             if library.pedals.isEmpty {
-                Text("Nenhum ainda. Clique em \"Criar pedal de uma música…\", cole o link de um clipe e diga a banda.")
+                Text(L("Nenhum ainda. Clique em \"Criar pedal de uma música…\", cole o link de um clipe e diga a banda."))
                     .font(.callout).foregroundStyle(.secondary)
             } else {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: CardFrame<EmptyView, EmptyView, EmptyView>.width, maximum: CardFrame<EmptyView, EmptyView, EmptyView>.width), spacing: 14, alignment: .top)], alignment: .leading, spacing: 12) {

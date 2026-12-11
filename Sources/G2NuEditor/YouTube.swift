@@ -1,4 +1,5 @@
 import AppKit
+import G2NuKit
 import SwiftUI
 import WebKit
 
@@ -33,7 +34,7 @@ struct YouTubeVideo: Codable, Equatable {
         c.queryItems = [.init(name: "url", value: "https://www.youtube.com/watch?v=\(id)"), .init(name: "format", value: "json")]
         let (data, resp) = try await URLSession.shared.data(from: c.url!)
         guard (resp as? HTTPURLResponse)?.statusCode == 200 else {
-            throw NSError(domain: "YouTube", code: 1, userInfo: [NSLocalizedDescriptionKey: "Vídeo não encontrado ou não pode ser incorporado."])
+            throw NSError(domain: "YouTube", code: 1, userInfo: [NSLocalizedDescriptionKey: L("Vídeo não encontrado ou não pode ser incorporado.")])
         }
         struct OEmbed: Decodable { let title: String; let author_name: String; let thumbnail_url: String? }
         let o = try JSONDecoder().decode(OEmbed.self, from: data)

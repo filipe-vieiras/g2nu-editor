@@ -1,6 +1,7 @@
 import AVFoundation
 import CoreAudio
 import Foundation
+import G2NuKit
 
 /// Escuta o áudio que o Mac está tocando (todas as saídas), com um "tap" do
 /// Core Audio. O macOS pede a permissão de captura de áudio do sistema na
@@ -11,7 +12,7 @@ final class SystemAudioTap {
         case status(String, OSStatus)
         var errorDescription: String? {
             switch self {
-            case .status(let what, let s): "Não foi possível \(what) (erro \(s)). Verifique a permissão em Ajustes do Sistema › Privacidade e Segurança › Gravação de Tela e Áudio do Sistema."
+            case .status(let what, let s): L("Não foi possível %@ (erro %ld). Verifique a permissão em Ajustes do Sistema › Privacidade e Segurança › Gravação de Tela e Áudio do Sistema.", L(what), Int(s))
             }
         }
     }
